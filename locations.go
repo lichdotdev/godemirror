@@ -52,7 +52,8 @@ func defaultLocationsTitle(kind LocationKind, count int, name string) string {
 const (
 	// locationRows is how many locations the list shows at once, as the
 	// completion menu does, and locationMaxCode how many cells of a row's
-	// code it shows.
+	// code it shows; the list is always that wide, so that it keeps its width
+	// as the code read from other documents comes.
 	locationRows    = completionRows
 	locationMaxCode = 60
 	// locationColumnGap is the room, in cells, between a row's line and
@@ -128,6 +129,33 @@ func (e *Editor) showLocations(title string, at int, locs []Location) {
 		l.rows = append(l.rows, r)
 	}
 	l.lines = e.readLines(l.rows)
+}
+
+// mapLocations moves the rows in the document, and where the list points,
+// through t's changes, and reads their code again.
+func (e *Editor) mapLocations(t Transaction) {
+	l := &e.locations
+	if !l.open {
+		return
+	}
+	l.at = t.Changes.MapPos(l.at, 1)
+	for i := range l.rows {
+		r := &l.rows[i]
+		if e.isHere(r.loc) {
+			r.loc.Start, r.loc.End = mapLineColumn(t, r.loc.Start, 1), mapLineColumn(t, r.loc.End, -1)
+			r.code = e.lineText(r.loc.Start.Line)
+		}
+	}
+}
+
+// mapLineColumn is p, a place in t's start state, after t's changes, on
+// the side assoc of an insertion there.
+func mapLineColumn(t Transaction, p LineColumn, assoc int) LineColumn {
+	s := t.StartState
+	line := s.Line(min(max(p.Line+1, 1), s.Lines()))
+	pos := t.Changes.MapPos(line.From+min(max(p.Column, 0), len(line.Text)), assoc)
+	l := t.State.LineAt(pos)
+	return LineColumn{Line: l.Number - 1, Column: pos - l.From}
 }
 
 func (e *Editor) closeLocations() {
@@ -328,16 +356,14 @@ func (e *Editor) paintLocations(gtx layout.Context) {
 	}
 	f := e.f
 	var cols locationColumns
-	code := 0
 	for _, r := range l.rows {
 		cols.path = max(cols.path, len(textCells(r.path)))
 		cols.line = max(cols.line, len(lineLabel(r.loc)))
-		code = max(code, min(len(textCells(r.code)), locationMaxCode))
 	}
 	if cols.path > 0 {
 		cols.path++
 	}
-	cells := max(len(textCells(l.title)), cols.path+cols.line+locationColumnGap+code)
+	cells := max(len(textCells(l.title)), cols.path+cols.line+locationColumnGap+locationMaxCode)
 	l.rowH = f.ch + 2*gtx.Dp(completionRowPad)
 	shown := min(locationRows, len(l.rows))
 	size := image.Pt(min(cells*f.cw+2*gtx.Dp(popupPadX), f.size.X-f.g.gutterW), (shown+1)*l.rowH+2)
