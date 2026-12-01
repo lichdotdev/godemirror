@@ -85,11 +85,12 @@ type Editor struct {
 	// pointer leaves first; an empty answer shows nothing.
 	Hover func(ctx context.Context, s EditorState, pos int) (markdown string)
 	// Definition, when set, finds where the name at pos, a position in s,
-	// is defined, for Ctrl+click and F12; ok false finds nothing. It runs on
-	// a goroutine of its own. A Location in the editor's own document
-	// moves the cursor there; one in another goes to OnDefinition. While it
-	// is set, the name under the pointer shows as a link with Ctrl held,
-	// and Ctrl+click goes to its definition instead of adding a cursor.
+	// is defined, for Ctrl+click and F12. It runs on a goroutine of its own.
+	// One Location found in the editor's own document moves the cursor
+	// there; one in another goes to OnDefinition; several open the location
+	// list under the name (see ShowLocations). While it is set, the name
+	// under the pointer shows as a link with Ctrl held, and Ctrl+click goes
+	// to its definition instead of adding a cursor.
 	Definition GoTo
 	// TypeDefinition and Implementation, when set, find where the type of
 	// the name at pos is defined, and an implementation of it, for their
@@ -97,21 +98,40 @@ type Editor struct {
 	// as Definition goes.
 	TypeDefinition, Implementation GoTo
 	// OnDefinition, when set, is called at the end of Layout with a place
-	// Definition, TypeDefinition or Implementation found in another
-	// document, for the app to open.
+	// in another document that Definition, TypeDefinition or
+	// Implementation found, or that was opened from the location list, for
+	// the app to open.
 	OnDefinition func(Location)
 	// References, when set, finds the references to the name at pos, a
 	// position in s, for ReferencesKey, on a goroutine of its own. Those in
 	// the editor's own document (URI empty) are highlighted in the Theme's
-	// Occurrence color until the document changes or Escape is pressed, and
-	// all of them go to OnReferences at the end of Layout, for the app to
-	// list.
+	// Occurrence color until the document changes or Escape is pressed;
+	// all of them open the location list, grouped by file, and go to
+	// OnReferences at the end of Layout.
 	References   func(ctx context.Context, s EditorState, pos int) []Location
 	OnReferences func([]Location)
 	// TypeDefinitionKey, ImplementationKey and ReferencesKey run
 	// TypeDefinition, Implementation and References at the cursor; they
 	// start as the Default ones, and the zero Shortcut binds none.
 	TypeDefinitionKey, ImplementationKey, ReferencesKey Shortcut
+	// URI names the editor's document, when set: a Location with this URI
+	// is in it, as one with an empty URI is, and the location list names
+	// the document's rows by it. lsp.Attach sets it.
+	URI string
+	// LocationRoot, when set, is a directory: the location list names a
+	// file under it by its path relative to it, and any other by the path
+	// of its URI.
+	LocationRoot string
+	// ReadLine, when set, reads line (counted from 0) of the document uri
+	// names, without its line end, for the location list to show; it runs
+	// on a goroutine of its own, and an empty answer shows no code. Unset,
+	// the list reads a file: URI from disk.
+	ReadLine func(ctx context.Context, uri string, line int) string
+	// LocationsTitle, when set, is the header of the location list opened
+	// with count locations of kind found from name, the word at the cursor
+	// (empty for none); unset, the header reads as "3 definitions of
+	// Writer".
+	LocationsTitle func(kind LocationKind, count int, name string) string
 	// DefinitionHint is shown under a hover while Definition is set; it
 	// starts as DefaultDefinitionHint, and empty shows none.
 	DefinitionHint string
@@ -211,7 +231,7 @@ type Editor struct {
 	// references is a References call, occurrences the references it found
 	// in the document, sorted, and foundRefs all of them, for OnReferences
 	// after the frame.
-	references  *call[[]Location]
+	references  *call[definitionAnswer]
 	occurrences []SelectionRange
 	foundRefs   []Location
 	// elsewhere are definitions found in other documents, for OnDefinition
@@ -221,6 +241,7 @@ type Editor struct {
 	signature  signatureState
 	rename     renameState
 	actions    actionsState
+	locations  locationList
 	actionRowH int
 	// diagsGen counts the SetDiagnostics calls, which ask for the code
 	// actions again.
@@ -322,6 +343,7 @@ func (e *Editor) SetState(c EditorStateConfig) error {
 	e.rename = renameState{}
 	e.actions.call.stop()
 	e.actions = actionsState{}
+	e.closeLocations()
 	e.unshown = emptyChangeSet(len(s.doc))
 	e.view.SetContent(s.content())
 	return nil
@@ -383,6 +405,7 @@ func (e *Editor) Dispatch(spec TransactionSpec) error {
 	if t.DocChanged() {
 		e.rename.input = nil
 		e.actions.open = false
+		e.closeLocations()
 	}
 	if e.signature.open {
 		e.signature.due = e.now.Add(completionDebounce)

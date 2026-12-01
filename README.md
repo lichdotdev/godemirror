@@ -77,8 +77,9 @@ fields Tab visits, and decorations and widgets that follow edits. Its hooks
 and its answers show in the editor. Diagnostics are underlined with a dot in
 the gutter, F8 walks them, and hover renders the server's Markdown with its
 code highlighted. Ctrl+. or the bulb lists the code actions on a line, F2
-renames in place, F12 and Ctrl+click go to a definition, and Shift+F12
-highlights the references. `Document.Format` and `Document.Symbols` format the
+renames in place, F12 and Ctrl+click go to a definition, or list them under
+the word when there are several, and Shift+F12 highlights the references and
+lists them by file. `Document.Format` and `Document.Symbols` format the
 document and list its outline. `lsp/servers` knows which server a file wants
 and how to install it: `servers.Lookup("main.go")` returns gopls first.
 

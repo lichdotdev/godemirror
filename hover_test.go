@@ -91,9 +91,9 @@ func definitionEditor(t *testing.T, doc string, loc Location) (*harness, chan in
 	t.Helper()
 	h, _ := focusedEditor(t, EditorStateConfig{Doc: doc, AllowMultipleSelections: true}, SingleSelection(0, 0))
 	asked := make(chan int, 4)
-	h.ed.Definition = func(_ context.Context, _ EditorState, pos int) (Location, bool) {
+	h.ed.Definition = func(_ context.Context, _ EditorState, pos int) []Location {
 		asked <- pos
-		return loc, true
+		return []Location{loc}
 	}
 	return h, asked
 }
@@ -147,11 +147,11 @@ func TestCtrlClickWithoutDefinitionStillAddsACursor(t *testing.T) {
 
 func TestTheGoToKeysRunTheirHooks(t *testing.T) {
 	h, _ := focusedEditor(t, EditorStateConfig{Doc: "type T int\nvar x T"}, SingleSelection(18, 18))
-	h.ed.TypeDefinition = func(context.Context, EditorState, int) (Location, bool) {
-		return Location{Start: LineColumn{0, 5}}, true
+	h.ed.TypeDefinition = func(context.Context, EditorState, int) []Location {
+		return []Location{{Start: LineColumn{0, 5}}}
 	}
-	h.ed.Implementation = func(context.Context, EditorState, int) (Location, bool) {
-		return Location{URI: "file:///impl.go", Start: LineColumn{2, 0}}, true
+	h.ed.Implementation = func(context.Context, EditorState, int) []Location {
+		return []Location{{URI: "file:///impl.go", Start: LineColumn{2, 0}}}
 	}
 	var got []Location
 	h.ed.OnDefinition = func(l Location) { got = append(got, l) }

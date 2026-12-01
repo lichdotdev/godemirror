@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A location list under the word, drawn like the completion menu.** Several definitions, type definitions or
+  implementations open it instead of going to the first, and references (Shift+F12) open it too, grouped by
+  file, while they stay highlighted. A row shows the file, the line and its code; Up, Down, PageUp and
+  PageDown choose, Enter or a click opens, Escape closes, the wheel scrolls. A row in the editor's document
+  moves the cursor; one elsewhere goes to `OnDefinition`.
+- **`Editor.ShowLocations(title string, locs []Location)`** opens the list with locations the app found
+  itself.
+- **`Editor.URI`** names the editor's document: a `Location` with that URI is in it, as one with an empty URI
+  is. `lsp.Attach` sets it, and `Document.Close` gives the old value back.
+- **`Editor.LocationRoot`** names files in the list relative to a directory; **`Editor.ReadLine`** reads the
+  code a row shows, off the UI goroutine (unset, a `file:` URI is read from disk); **`Editor.LocationsTitle`**
+  replaces the list's header, by `LocationKind` (`DefinitionLocations`, `TypeDefinitionLocations`,
+  `ImplementationLocations`, `ReferenceLocations`).
+
+### Changed
+
+- **`GoTo` returns every place it finds**: `func(ctx, s, pos) []Location` instead of `(Location, bool)`. A
+  caller's `Definition`, `TypeDefinition` and `Implementation` return `nil` for nothing found and a
+  one-element slice for one place. `lsp.Attach`'s hooks now return all of the server's locations.
+
 ## [0.13.0] - 2026-11-27
 
 ### Added

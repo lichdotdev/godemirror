@@ -79,16 +79,16 @@ func (d *Document) hover(ctx context.Context, s godemirror.EditorState, pos int)
 	return markdown(h.Contents)
 }
 
-// goTo is an editor's GoTo that asks the server with find, and goes to the
-// first place it answers.
+// goTo is an editor's GoTo that asks the server with find, and goes to
+// every place it answers.
 func (d *Document) goTo(find func(context.Context, string, Position) ([]Location, error)) godemirror.GoTo {
-	return func(ctx context.Context, s godemirror.EditorState, pos int) (godemirror.Location, bool) {
+	return func(ctx context.Context, s godemirror.EditorState, pos int) []godemirror.Location {
 		locs, err := find(ctx, d.uri, d.position(s, pos))
-		if err != nil || len(locs) == 0 {
+		if err != nil {
 			d.fail(err)
-			return godemirror.Location{}, false
+			return nil
 		}
-		return d.location(s, locs[0], map[string][]string{}), true
+		return d.locations(s, locs)
 	}
 }
 
@@ -98,6 +98,10 @@ func (d *Document) references(ctx context.Context, s godemirror.EditorState, pos
 		d.fail(err)
 		return nil
 	}
+	return d.locations(s, locs)
+}
+
+func (d *Document) locations(s godemirror.EditorState, locs []Location) []godemirror.Location {
 	files := map[string][]string{}
 	out := make([]godemirror.Location, len(locs))
 	for i, l := range locs {

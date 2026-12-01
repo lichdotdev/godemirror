@@ -38,20 +38,23 @@ var (
 	DefaultReferencesKey     = Shortcut{key.NameF12, key.ModShift}
 )
 
-// GoTo finds where to go from the name at pos, a position in s: a
-// definition, a type definition, an implementation. ok false finds
+// GoTo finds where to go from the name at pos, a position in s: its
+// definitions, type definitions or implementations. One place found is gone
+// to at once; several open the location list under the name; none does
 // nothing.
-type GoTo func(ctx context.Context, s EditorState, pos int) (loc Location, ok bool)
+type GoTo func(ctx context.Context, s EditorState, pos int) []Location
 
-// definitionAnswer is what a GoTo call found.
+// definitionAnswer is what a GoTo call found from at, as kind.
 type definitionAnswer struct {
-	loc Location
-	ok  bool
+	locs []Location
+	kind LocationKind
+	at   int
 }
 
 // goTo asks hook where to go from the name at pos; the answer moves the
-// cursor, or goes to OnDefinition, in a later frame.
-func (e *Editor) goTo(hook GoTo, pos int) {
+// cursor, goes to OnDefinition or opens the location list, in a later
+// frame.
+func (e *Editor) goTo(hook GoTo, kind LocationKind, pos int) {
 	if hook == nil {
 		return
 	}
@@ -61,15 +64,13 @@ func (e *Editor) goTo(hook GoTo, pos int) {
 	e.later(func() {
 		e.definition.stop()
 		e.definition = startCall(func(ctx context.Context) definitionAnswer {
-			loc, ok := hook(ctx, s, pos)
-			return definitionAnswer{loc, ok}
+			return definitionAnswer{hook(ctx, s, pos), kind, pos}
 		})
 	})
 }
 
-// takeDefinition acts on a GoTo's answer once it comes: a place in the
-// document moves the cursor there, another document goes to OnDefinition
-// after the frame.
+// takeDefinition acts on a GoTo's answer once it comes: one place is gone
+// to, several are listed.
 func (e *Editor) takeDefinition(gtx layout.Context) {
 	if e.definition == nil {
 		return
@@ -79,14 +80,29 @@ func (e *Editor) takeDefinition(gtx layout.Context) {
 		return
 	}
 	e.definition = nil
-	switch {
-	case !a.ok:
-	case a.loc.URI == "":
-		pos := e.posOfLineColumn(a.loc.Start)
-		e.mustDispatch(TransactionSpec{Selection: SingleSelection(pos, pos), ScrollIntoView: true, UserEvent: "select"})
+	switch len(a.locs) {
+	case 0:
+	case 1:
+		e.goToLocation(a.locs[0])
 	default:
-		e.elsewhere = append(e.elsewhere, a.loc)
+		e.openLocations(a.kind, a.at, a.locs)
 	}
+}
+
+// goToLocation moves the cursor to loc when it is in the document, and
+// otherwise hands it to OnDefinition after the frame.
+func (e *Editor) goToLocation(loc Location) {
+	if !e.isHere(loc) {
+		e.elsewhere = append(e.elsewhere, loc)
+		return
+	}
+	pos := e.posOfLineColumn(loc.Start)
+	e.mustDispatch(TransactionSpec{Selection: SingleSelection(pos, pos), ScrollIntoView: true, UserEvent: "select"})
+}
+
+// isHere reports whether loc is in the editor's own document.
+func (e *Editor) isHere(loc Location) bool {
+	return loc.URI == "" || loc.URI == e.URI
 }
 
 // posOfLineColumn is the position of p in the editor's document, clamped
@@ -121,8 +137,8 @@ type goToBinding struct {
 // goToKeys are the configurable go-to keys.
 func (e *Editor) goToKeys() []goToBinding {
 	return []goToBinding{
-		{e.TypeDefinitionKey, func(pos int) { e.goTo(e.TypeDefinition, pos) }},
-		{e.ImplementationKey, func(pos int) { e.goTo(e.Implementation, pos) }},
+		{e.TypeDefinitionKey, func(pos int) { e.goTo(e.TypeDefinition, TypeDefinitionLocations, pos) }},
+		{e.ImplementationKey, func(pos int) { e.goTo(e.Implementation, ImplementationLocations, pos) }},
 		{e.ReferencesKey, e.findReferences},
 	}
 }
@@ -160,29 +176,36 @@ func (e *Editor) findReferences(pos int) {
 	s := e.state
 	e.later(func() {
 		e.references.stop()
-		e.references = startCall(func(ctx context.Context) []Location { return hook(ctx, s, pos) })
+		e.references = startCall(func(ctx context.Context) definitionAnswer {
+			return definitionAnswer{hook(ctx, s, pos), ReferenceLocations, pos}
+		})
 	})
 }
 
 // takeReferences highlights the references References found in the
-// document, and keeps them all for OnReferences after the frame.
+// document, lists them all, and keeps them for OnReferences after the
+// frame.
 func (e *Editor) takeReferences(gtx layout.Context) {
 	if e.references == nil {
 		return
 	}
-	refs, ok := e.references.poll(gtx)
+	a, ok := e.references.poll(gtx)
 	if !ok {
 		return
 	}
+	refs := a.locs
 	e.references = nil
 	e.occurrences = nil
 	for _, l := range refs {
-		if l.URI == "" {
+		if e.isHere(l) {
 			e.occurrences = append(e.occurrences, Range(e.posOfLineColumn(l.Start), e.posOfLineColumn(l.End)))
 		}
 	}
 	slices.SortFunc(e.occurrences, func(a, b SelectionRange) int { return a.from - b.from })
 	e.foundRefs = append([]Location{}, refs...)
+	if len(refs) > 0 {
+		e.openLocations(a.kind, a.at, refs)
+	}
 }
 
 // occurrenceSpans are the highlighted references on line (from 0), in its

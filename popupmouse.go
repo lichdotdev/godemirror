@@ -20,6 +20,7 @@ const (
 	renamePopup
 	bulbPopup
 	actionsPopup
+	locationsPopup
 	popupKinds
 )
 
@@ -90,6 +91,8 @@ func (e *Editor) popupEvent(kind int, ev pointer.Event) {
 			e.pressMenu(ev.Position.Round())
 		case actionsPopup:
 			e.pressActions(ev.Position.Round())
+		case locationsPopup:
+			e.pressLocations(ev.Position.Round())
 		case bulbPopup:
 			e.actions.open, e.actions.sel, e.actions.at = true, 0, e.state.sel.Main().Head()
 		}
@@ -116,20 +119,27 @@ func (e *Editor) pressMenu(at image.Point) {
 // scrollPopup scrolls popup kind by dy pixels, the menu a row at least;
 // drawing the popup keeps it within its content.
 func (e *Editor) scrollPopup(kind, dy int) {
-	if kind != menuPopup {
+	switch kind {
+	case menuPopup:
+		c := &e.completion
+		c.top = min(max(c.top+wheelRows(dy, e.menuRowH), 0), max(len(c.shown)-completionRows, 0))
+	case locationsPopup:
+		l := &e.locations
+		l.top = min(max(l.top+wheelRows(dy, l.rowH), 0), max(len(l.rows)-locationRows, 0))
+	default:
 		e.popups.scroll[kind] += dy
-		return
 	}
-	if dy == 0 {
-		return
-	}
-	c := &e.completion
-	rows := dy / max(e.menuRowH, 1)
-	if rows == 0 {
+}
+
+// wheelRows is how many rows of rowH a wheel's dy pixels scroll a list: a
+// row at least, unless dy is 0.
+func wheelRows(dy, rowH int) int {
+	rows := dy / max(rowH, 1)
+	if rows == 0 && dy != 0 {
 		rows = 1
 		if dy < 0 {
 			rows = -1
 		}
 	}
-	c.top = min(max(c.top+rows, 0), max(len(c.shown)-completionRows, 0))
+	return rows
 }

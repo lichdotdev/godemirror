@@ -324,9 +324,13 @@ file is the trap alone.
   publish in the version it names, through the last 32 versions; an older one is dropped. A dot marks the line
   a diagnostic starts on only, and the popup opens on a rest of half a second, the time hover takes too.
 - **Ctrl+click goes to the definition while a `Definition` is set**, over a word: it no longer adds a cursor
-  there (`AllowMultipleSelections`); Ctrl+click off a word still does. A definition, a type definition or an
-  implementation with several locations goes to the first; only references hand over the whole list. One in another file reaches `OnDefinition` with its column in UTF-8 bytes, read from the
+  there (`AllowMultipleSelections`); Ctrl+click off a word still does. One in another file reaches `OnDefinition` with its column in UTF-8 bytes, read from the
   file when the server counts in UTF-16; a file that cannot be read keeps the server's column as it was.
+- **The location list is a snapshot** (several definitions, references, `ShowLocations`): any edit closes it,
+  and its rows are not mapped through edits. The code of a row in another document is read once, as the list
+  opens, off the UI goroutine: the list grows wider when it lands, a `file:` URI is read whole from disk when no
+  `ReadLine` is set, and a document of another scheme shows no code without one. Rows are ordered by file, in
+  the order the files first come, then by line; a row's code is cut at 60 cells.
 - **A go-to key changed takes effect a frame later** (`TypeDefinitionKey`, `ImplementationKey`,
   `ReferencesKey`): Gio routes a key by the filters the frame before it registered, so a key pressed in the
   frame its Shortcut was set is not taken. Highlighted references are dropped by any edit, not mapped.

@@ -106,7 +106,7 @@ var keymap = []binding{
 		return TransactionSpec{}, false
 	}, nil},
 	{key.NameF12, 0, func(e *Editor) (TransactionSpec, bool) {
-		e.goTo(e.Definition, e.state.sel.Main().Head())
+		e.goTo(e.Definition, DefinitionLocations, e.state.sel.Main().Head())
 		return TransactionSpec{}, false
 	}, nil},
 }
@@ -222,7 +222,7 @@ func (e *Editor) echoEdit(ev key.EditEvent) {
 }
 
 func (e *Editor) onKey(gtx layout.Context, ev key.Event) {
-	if e.renameKey(ev) || e.actionKey(ev) || e.completionKey(ev) || e.snippetKey(ev) || e.signatureKey(ev) || e.goToKey(ev) {
+	if e.renameKey(ev) || e.locationKey(ev) || e.actionKey(ev) || e.completionKey(ev) || e.snippetKey(ev) || e.signatureKey(ev) || e.goToKey(ev) {
 		return
 	}
 	if ev.Name == key.NameEscape {
