@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-01
+
 ### Changed
 
 - **The location list stays open while the document is edited**: its rows in the editor's document move with
@@ -536,7 +538,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   wrapping never splits one, and a gutter label's width counts them too.
   `Pos.Col` and `Span` still count runes.
 
-[Unreleased]: https://github.com/lichdotdev/godemirror/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/lichdotdev/godemirror/compare/v0.14.1...HEAD
+[0.14.1]: https://github.com/lichdotdev/godemirror/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/lichdotdev/godemirror/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/lichdotdev/godemirror/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/lichdotdev/godemirror/compare/v0.11.0...v0.12.0
