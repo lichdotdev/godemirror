@@ -159,6 +159,11 @@ func (e *Editor) handleInput(gtx layout.Context) {
 		if !ok {
 			return
 		}
+		// An open location list keeps its keys from OnKey, as a menu would: an
+		// app that hands keys to another editor (Vim) still steps through it.
+		if k, ok := ev.(key.Event); ok && k.State == key.Press && e.locationKey(k) {
+			continue
+		}
 		if e.takenByOnKey(gtx, ev) {
 			continue
 		}
