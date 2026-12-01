@@ -81,6 +81,7 @@ func (e *Editor) takeAnswers(gtx layout.Context) {
 	e.takeSignature(gtx)
 	e.takeRename(gtx)
 	e.trackActions(gtx)
+	e.takeLocationLines(gtx)
 }
 
 // paintPopups draws the popups over everything else, inside the editor.
@@ -90,6 +91,7 @@ func (e *Editor) paintPopups(gtx layout.Context) {
 	e.paintSignature(gtx)
 	e.paintCompletion(gtx)
 	e.paintActions(gtx)
+	e.paintLocations(gtx)
 	e.paintRename(gtx)
 }
 

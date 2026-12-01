@@ -44,9 +44,11 @@ type Document struct {
 	// version, oldest first: each with the changes from it to the next.
 	version int
 	states  []versioned
-	// onUpdate is the editor's OnUpdate before Attach, still called.
-	onUpdate func(godemirror.Update)
-	stop     func()
+	// onUpdate is the editor's OnUpdate before Attach, still called, and
+	// editorURI its URI then, given back by Close.
+	onUpdate  func(godemirror.Update)
+	editorURI string
+	stop      func()
 
 	mu sync.Mutex
 	// published is the last diagnostics the server sent, not yet shown.
@@ -65,7 +67,7 @@ type versioned struct {
 // editor's hooks (Complete, ResolveCompletion, CompletionTriggers, Hover,
 // Definition, TypeDefinition, Implementation, References, SignatureHelp,
 // Rename, CodeActions, ApplyCodeAction) ask the server,
-// for what it offers. The editor's OnUpdate, if
+// for what it offers, with the editor's URI set to uri. The editor's OnUpdate, if
 // set, is still called after the server hears of each update. Attach runs
 // on the goroutine that lays the editor out; Close undoes it.
 func Attach(c *Client, e *godemirror.Editor, uri string, opts Options) (*Document, error) {
@@ -83,6 +85,7 @@ func Attach(c *Client, e *godemirror.Editor, uri string, opts Options) (*Documen
 	c.docs = append(c.docs, d)
 	c.mu.Unlock()
 	e.OnUpdate = d.update
+	d.editorURI, e.URI = e.URI, uri
 	if c.HasCompletion() {
 		e.Complete, e.ResolveCompletion, e.CompletionTriggers = d.complete, d.resolve, c.CompletionTriggers()
 	}
@@ -132,7 +135,7 @@ func (d *Document) Close() error {
 	d.c.docs = slices.DeleteFunc(d.c.docs, func(o *Document) bool { return o == d })
 	d.c.mu.Unlock()
 	e := d.e
-	e.OnUpdate = d.onUpdate
+	e.OnUpdate, e.URI = d.onUpdate, d.editorURI
 	e.Complete, e.ResolveCompletion, e.CompletionTriggers = nil, nil, nil
 	e.Hover, e.Definition, e.TypeDefinition, e.Implementation, e.References = nil, nil, nil, nil, nil
 	e.SignatureHelp, e.SignatureTriggers, e.Rename = nil, nil, nil

@@ -68,6 +68,7 @@ func (d *demo) attachLSP(invalidate func()) error {
 	if err != nil {
 		return err
 	}
+	d.editor.LocationRoot = cfg.RootDir
 	d.editor.OnDefinition = func(l godemirror.Location) {
 		log.Printf("definition in %s at %d:%d", l.URI, l.Start.Line+1, l.Start.Column+1)
 	}

@@ -91,10 +91,13 @@ type didChange struct {
 }
 
 func TestAttachOpensTheDocument(t *testing.T) {
-	_, s, _ := attached(t, "package a", map[string]any{})
+	h, s, _ := attached(t, "package a", map[string]any{})
 	p := unmarshal[map[string]map[string]any](t, s.wait("textDocument/didOpen"))["textDocument"]
 	if p["uri"] != "file:///a.go" || p["languageId"] != "go" || p["text"] != "package a" || p["version"] != float64(1) {
 		t.Fatalf("didOpen %v", p)
+	}
+	if h.e.URI != "file:///a.go" {
+		t.Fatalf("editor URI %q, want the document's, which names its rows in a location list", h.e.URI)
 	}
 }
 
@@ -199,16 +202,20 @@ func TestDefinitionHereOrElsewhere(t *testing.T) {
 	s.handlers["textDocument/definition"] = func(json.RawMessage) any {
 		return []Location{{URI: "file:///a.go", Range: Range{Position{0, 0}, Position{0, 1}}}}
 	}
-	loc, ok := h.e.Definition(context.Background(), h.e.State(), 9)
-	if !ok || loc.URI != "" || loc.Start != (godemirror.LineColumn{}) || loc.End != (godemirror.LineColumn{Line: 0, Column: 2}) {
-		t.Fatalf("here: %+v %v, want 0:0..0:2 in bytes", loc, ok)
+	locs := h.e.Definition(context.Background(), h.e.State(), 9)
+	if len(locs) != 1 || locs[0].URI != "" || locs[0].Start != (godemirror.LineColumn{}) || locs[0].End != (godemirror.LineColumn{Line: 0, Column: 2}) {
+		t.Fatalf("here: %+v, want 0:0..0:2 in bytes", locs)
 	}
 	s.handlers["textDocument/definition"] = func(json.RawMessage) any {
-		return []Location{{URI: "file:///nowhere/b.go", Range: Range{Position{4, 2}, Position{4, 5}}}}
+		return []Location{
+			{URI: "file:///nowhere/b.go", Range: Range{Position{4, 2}, Position{4, 5}}},
+			{URI: "file:///nowhere/c.go", Range: Range{Position{1, 0}, Position{1, 3}}},
+		}
 	}
-	loc, ok = h.e.Definition(context.Background(), h.e.State(), 9)
-	if !ok || loc.URI != "file:///nowhere/b.go" || loc.Start != (godemirror.LineColumn{Line: 4, Column: 2}) {
-		t.Fatalf("elsewhere: %+v %v", loc, ok)
+	locs = h.e.Definition(context.Background(), h.e.State(), 9)
+	if len(locs) != 2 || locs[0].URI != "file:///nowhere/b.go" || locs[0].Start != (godemirror.LineColumn{Line: 4, Column: 2}) ||
+		locs[1].URI != "file:///nowhere/c.go" {
+		t.Fatalf("elsewhere: %+v, want both definitions", locs)
 	}
 }
 
@@ -219,7 +226,7 @@ func TestCloseGivesTheEditorBack(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.wait("textDocument/didClose")
-	if h.e.Hover != nil || h.e.Definition != nil || h.e.Complete != nil || h.e.OnUpdate != nil || len(h.e.Diagnostics()) != 0 {
+	if h.e.Hover != nil || h.e.Definition != nil || h.e.Complete != nil || h.e.OnUpdate != nil || len(h.e.Diagnostics()) != 0 || h.e.URI != "" {
 		t.Fatal("Close left the editor bound")
 	}
 }
@@ -243,8 +250,8 @@ func TestTheOtherGoTosAndReferencesAskTheServer(t *testing.T) {
 	}
 	ctx := context.Background()
 	for _, hook := range []godemirror.GoTo{h.e.TypeDefinition, h.e.Implementation} {
-		if loc, ok := hook(ctx, h.e.State(), 4); !ok || loc.URI != "" || loc.Start.Column != 4 {
-			t.Fatalf("went to %+v %v", loc, ok)
+		if locs := hook(ctx, h.e.State(), 4); len(locs) != 2 || locs[0].URI != "" || locs[0].Start.Column != 4 || locs[1].URI != "file:///nowhere/b.go" {
+			t.Fatalf("went to %+v", locs)
 		}
 	}
 	refs := h.e.References(ctx, h.e.State(), 4)
