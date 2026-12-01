@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"gioui.org/f32"
@@ -218,5 +219,45 @@ func TestDefaultLocationsTitles(t *testing.T) {
 		if got := defaultLocationsTitle(c.kind, c.n, c.name); got != c.want {
 			t.Errorf("%v %d %q: %q, want %q", c.kind, c.n, c.name, got, c.want)
 		}
+	}
+}
+
+func TestTheListFollowsEditsToTheDocument(t *testing.T) {
+	h, _ := focusedEditor(t, EditorStateConfig{Doc: writerDoc}, SingleSelection(36, 36))
+	h.ed.ShowLocations("x", []Location{{Start: LineColumn{0, 17}, End: LineColumn{0, 23}}, {URI: "mem://a", Start: LineColumn{4, 0}}})
+	h.frame()
+	at := h.ed.locations.at
+	dispatch(t, h.ed, TransactionSpec{Changes: []ChangeSpec{ins(0, "// top\n"), ins(5, "  ")}})
+	h.frame()
+	l := &h.ed.locations
+	if !l.open || l.at != at+9 {
+		t.Fatalf("open %v at %d after an edit, want open at %d", l.open, l.at, at+9)
+	}
+	here, there := l.rows[0], l.rows[1]
+	if here.loc.Start != (LineColumn{1, 19}) || here.loc.End != (LineColumn{1, 25}) || here.code != "func   (s *Server) Writer() {}" {
+		t.Fatalf("row here %+v, want it moved a line down and two columns right", here)
+	}
+	if there.loc.Start != (LineColumn{4, 0}) {
+		t.Fatalf("row elsewhere moved to %+v", there.loc.Start)
+	}
+	h.press(key.NameReturn, 0)
+	if _, hd := h.mainRange(); hd != 7+19 {
+		t.Fatalf("cursor at %d, want on Writer at %d", hd, 7+19)
+	}
+}
+
+func TestTheListKeepsItsWidthAsCodeArrives(t *testing.T) {
+	release := make(chan struct{})
+	h, _ := focusedEditor(t, EditorStateConfig{Doc: writerDoc}, SingleSelection(36, 36))
+	h.size.X = 1200
+	h.ed.ReadLine = func(context.Context, string, int) string { <-release; return strings.Repeat("x", 50) }
+	h.ed.ShowLocations("x", []Location{{URI: "mem://a"}})
+	h.frame()
+	before := h.ed.popups.boxes[locationsPopup].Dx()
+	close(release)
+	h.until("read", func() bool { return h.ed.locations.lines == nil })
+	h.frame()
+	if after := h.ed.popups.boxes[locationsPopup].Dx(); after != before {
+		t.Fatalf("width %d before the code came, %d after", before, after)
 	}
 }

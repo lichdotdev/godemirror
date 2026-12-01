@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The location list stays open while the document is edited**: its rows in the editor's document move with
+  the text and show their line as it now is, instead of the list closing at the first edit.
+- **The location list keeps its width** as the code of rows in other documents comes in: it opens wide enough
+  for 60 cells of code, instead of widening when that code lands.
+
 ## [0.14.0] - 2026-12-01
 
 ### Added

@@ -405,7 +405,7 @@ func (e *Editor) Dispatch(spec TransactionSpec) error {
 	if t.DocChanged() {
 		e.rename.input = nil
 		e.actions.open = false
-		e.closeLocations()
+		e.mapLocations(t)
 	}
 	if e.signature.open {
 		e.signature.due = e.now.Add(completionDebounce)
