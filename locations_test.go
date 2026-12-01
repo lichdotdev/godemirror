@@ -278,9 +278,12 @@ func TestAnOpenListTakesItsKeysBeforeOnKey(t *testing.T) {
 		{URI: "file:///src/grpc.go", Start: LineColumn{87, 0}},
 	})
 	h.frame()
+	if !h.ed.LocationsOpen() {
+		t.Fatal("ShowLocations left the list closed")
+	}
 	h.press(key.NameDownArrow, 0)
 	h.press(key.NameReturn, 0)
-	if len(*elsewhere) != 1 || (*elsewhere)[0].URI != "file:///src/grpc.go" {
+	if len(*elsewhere) != 1 || (*elsewhere)[0].URI != "file:///src/grpc.go" || h.ed.LocationsOpen() {
 		t.Fatalf("Down and Enter on the list opened %+v; OnKey took %v", *elsewhere, taken)
 	}
 	h.press(key.NameDownArrow, 0)
