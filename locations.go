@@ -89,6 +89,9 @@ type locationList struct {
 // click opens, Escape closes. No locations close the list. It runs on the
 // goroutine that lays the editor out, and the list shows from the next
 // frame.
+// LocationsOpen reports whether the location list is open.
+func (e *Editor) LocationsOpen() bool { return e.locations.open }
+
 func (e *Editor) ShowLocations(title string, locs []Location) {
 	e.showLocations(title, e.state.sel.Main().Head(), locs)
 }

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`Editor.LocationsOpen`** reports whether the location list is open.
+
+### Fixed
+
+- **An open location list takes its keys before `OnKey`**: Up, Down, PageUp, PageDown, Enter and Escape step
+  through it and open or close it even in an app that hands every key to another editor through `OnKey`.
+
 ## [0.14.1] - 2026-12-01
 
 ### Changed

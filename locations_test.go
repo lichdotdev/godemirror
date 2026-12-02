@@ -9,8 +9,10 @@ import (
 	"testing"
 
 	"gioui.org/f32"
+	"gioui.org/io/event"
 	"gioui.org/io/key"
 	"gioui.org/io/pointer"
+	"gioui.org/layout"
 )
 
 const writerDoc = "func (s *Server) Writer() {}\nw := s.Writer()"
@@ -259,5 +261,33 @@ func TestTheListKeepsItsWidthAsCodeArrives(t *testing.T) {
 	h.frame()
 	if after := h.ed.popups.boxes[locationsPopup].Dx(); after != before {
 		t.Fatalf("width %d before the code came, %d after", before, after)
+	}
+}
+
+func TestAnOpenListTakesItsKeysBeforeOnKey(t *testing.T) {
+	h, elsewhere := definitionsEditor(t)
+	var taken []key.Name
+	h.ed.OnKey = func(_ layout.Context, ev event.Event) bool {
+		if k, ok := ev.(key.Event); ok && k.State == key.Press {
+			taken = append(taken, k.Name)
+		}
+		return true
+	}
+	h.ed.ShowLocations("Writers", []Location{
+		{URI: "file:///src/http.go", Start: LineColumn{40, 0}},
+		{URI: "file:///src/grpc.go", Start: LineColumn{87, 0}},
+	})
+	h.frame()
+	if !h.ed.LocationsOpen() {
+		t.Fatal("ShowLocations left the list closed")
+	}
+	h.press(key.NameDownArrow, 0)
+	h.press(key.NameReturn, 0)
+	if len(*elsewhere) != 1 || (*elsewhere)[0].URI != "file:///src/grpc.go" || h.ed.LocationsOpen() {
+		t.Fatalf("Down and Enter on the list opened %+v; OnKey took %v", *elsewhere, taken)
+	}
+	h.press(key.NameDownArrow, 0)
+	if len(taken) != 1 || taken[0] != key.NameDownArrow {
+		t.Fatalf("OnKey took %v, want only the Down pressed once the list closed", taken)
 	}
 }
