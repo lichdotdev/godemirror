@@ -46,8 +46,15 @@ func newHarness(t *testing.T, text string) *harness {
 func (h *harness) frame() {
 	h.t.Helper()
 	h.ops.Reset()
+	h.draw(&h.ops)
+	h.router.Frame(&h.ops)
+}
+
+// draw lays the view out into ops.
+func (h *harness) draw(ops *op.Ops) {
+	h.t.Helper()
 	gtx := layout.Context{
-		Ops:         &h.ops,
+		Ops:         ops,
 		Now:         h.now,
 		Source:      h.router.Source(),
 		Metric:      unit.Metric{PxPerDp: 1, PxPerSp: 1},
@@ -67,7 +74,6 @@ func (h *harness) frame() {
 	if err != nil {
 		h.t.Fatal(err)
 	}
-	h.router.Frame(&h.ops)
 }
 
 // send queues events and lays the view out again so it takes them.

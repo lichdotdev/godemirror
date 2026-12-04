@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`Scaled`, on `View`, `Split` and `DiffView`**, for a view drawn under an `op.Affine` that scales it, as on a
+  zoomable canvas: its text is smoothed, where otherwise it loses or doubles whole lines of pixels. Off by default,
+  as it costs the GPU more for every new row.
+
 ## [0.15.0] - 2026-12-02
 
 ### Added

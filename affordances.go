@@ -49,9 +49,10 @@ func defaultExpandLabel(hidden int) string {
 
 // labelKey names a label image by everything it holds.
 type labelKey struct {
-	text  string
-	px    float64
-	color color.NRGBA
+	text   string
+	px     float64
+	color  color.NRGBA
+	scaled bool
 }
 
 // affordances are the widgets a DiffView puts on its rows, with the state
@@ -188,7 +189,7 @@ func (d *DiffView) defaultAffordance(v *View, c *widget.Clickable, text string, 
 
 // labelImage is text composed in v's glyphs, kept by everything it holds.
 func (d *DiffView) labelImage(v *View, text string) *rowImage {
-	k := labelKey{text, v.px, v.Theme.GutterForeground}
+	k := labelKey{text, v.px, v.Theme.GutterForeground, v.Scaled}
 	if img, ok := d.affordances.labels[k]; ok {
 		return img
 	}
