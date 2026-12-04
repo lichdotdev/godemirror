@@ -33,6 +33,11 @@ type View struct {
 	// goes on to the parent, and turns sideways only while the pointer last
 	// reported Shift held.
 	Nested bool
+	// Scaled is a view drawn under an op.Affine that scales it, as on a
+	// zoomable canvas: its text is smoothed, where otherwise it loses or
+	// doubles whole lines of pixels. It costs the GPU more for every new row,
+	// so leave it off for a view drawn at its own size, which looks the same.
+	Scaled bool
 	// Theme colors the view; it starts as DarkTheme. A change shows on the
 	// next Layout, which composes the rows on screen again.
 	Theme Theme
@@ -49,14 +54,16 @@ type View struct {
 	// instead of gliding there; Gio reports no platform preference for it.
 	ReduceMotion bool
 
-	// r may be shared with the other side of a Split; px and composedIn are
-	// the size and the theme this view's row images were composed at.
-	r          *glyphs.Rasterizer
-	size       unit.Sp
-	px         float64
-	composedIn Theme
-	doc        *document
-	longest    int
+	// r may be shared with the other side of a Split; px, composedIn and
+	// composedScaled are the size, the theme and the Scaled this view's row
+	// images were composed at.
+	r              *glyphs.Rasterizer
+	size           unit.Sp
+	px             float64
+	composedIn     Theme
+	composedScaled bool
+	doc            *document
+	longest        int
 	// content is what SetContent or UpdateContent last put on screen, and
 	// pending the highlighting still being worked out for it or for its
 	// successor.
@@ -259,8 +266,8 @@ func (v *View) prepare(gtx layout.Context) (frame, error) {
 		v.dropRows()
 		v.wrapCols = -1
 	}
-	if v.Theme != v.composedIn {
-		v.composedIn = v.Theme
+	if v.Theme != v.composedIn || v.Scaled != v.composedScaled {
+		v.composedIn, v.composedScaled = v.Theme, v.Scaled
 		v.dropRows()
 	}
 	if err := v.takeHighlight(gtx); err != nil {
@@ -429,9 +436,16 @@ func (v *View) compose(cells []rune, cellTags []*lezer.TagSet) *rowImage {
 		return &rowImage{}
 	}
 	dst := v.rasterize(cells, cellTags)
-	o := paint.NewImageOp(dst)
-	o.Filter = paint.FilterNearest
-	return &rowImage{op: o, size: dst.Bounds().Size()}
+	return &rowImage{op: v.imageOp(dst), size: dst.Bounds().Size()}
+}
+
+func (v *View) imageOp(src image.Image) paint.ImageOp {
+	o := paint.NewImageOp(src)
+	if !v.Scaled {
+		// the default, linear, has Gio make mipmaps of every image
+		o.Filter = paint.FilterNearest
+	}
+	return o
 }
 
 func (v *View) rasterize(cells []rune, cellTags []*lezer.TagSet) *image.RGBA {

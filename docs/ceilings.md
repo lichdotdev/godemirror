@@ -366,3 +366,7 @@ file is the trap alone.
 - **`godemirror_nochroma` shows most languages plain**: with the tag, only the languages with a Lezer grammar (CSS,
   Go, HTML, Java, JavaScript, TypeScript, Python, Rust) and the Kotlin and shell modes are highlighted; the
   tag is for builds where size matters more than coverage, a WebAssembly page say.
+- **A view under a scale needs `Scaled`, and is still not sharp**: rows are images made at the view's own size, so an
+  `op.Affine` that scales them resamples them, where Gio's own text is drawn again from its outlines. Without
+  `Scaled` that drops strokes; with it Gio makes mipmaps of every new row, which took a scrolling frame from 1.1 ms
+  to 1.75 on average and from 2.2 to 5 at p99. An `Editor` has no `Scaled`.

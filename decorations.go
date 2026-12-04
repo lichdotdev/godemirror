@@ -138,9 +138,7 @@ func (v *View) hatch(width, height, phase int, c color.NRGBA) *rowImage {
 			}
 		}
 	}
-	o := paint.NewImageOp(dst)
-	o.Filter = paint.FilterNearest
-	img := &rowImage{op: o, size: dst.Bounds().Size(), used: v.frameNo}
+	img := &rowImage{op: v.imageOp(dst), size: dst.Bounds().Size(), used: v.frameNo}
 	v.hatches[k] = img
 	return img
 }

@@ -45,9 +45,7 @@ func (v *View) spanImage(s textSpan) *rowImage {
 	if cells := textCells(s.text); len(cells) > 0 {
 		style := TagStyle{Color: s.color, Bold: s.bold}
 		dst := v.rasterizeStyled(cells, func(int) TagStyle { return style })
-		o := paint.NewImageOp(dst)
-		o.Filter = paint.FilterNearest
-		img = &rowImage{op: o, size: dst.Bounds().Size()}
+		img = &rowImage{op: v.imageOp(dst), size: dst.Bounds().Size()}
 	}
 	img.used = v.frameNo
 	v.spans[s] = img

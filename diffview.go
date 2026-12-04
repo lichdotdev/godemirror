@@ -67,6 +67,8 @@ type DiffView struct {
 	// Nested is View.Nested: the diff sits in a parent that scrolls
 	// vertically.
 	Nested bool
+	// Scaled is View.Scaled for the whole diff.
+	Scaled bool
 
 	opts    DiffOptions
 	unified *View
@@ -236,10 +238,10 @@ func (d *DiffView) Chunks() []Chunk { return slices.Clone(d.chunks) }
 func (d *DiffView) Layout(gtx layout.Context) (layout.Dimensions, error) {
 	defer d.affordances.runQueued()
 	if d.Split {
-		d.split.Wrap, d.split.Nested = d.Wrap, d.Nested
+		d.split.Wrap, d.split.Nested, d.split.Scaled = d.Wrap, d.Nested, d.Scaled
 		return d.split.Layout(gtx)
 	}
-	d.unified.Wrap, d.unified.Nested = d.Wrap, d.Nested
+	d.unified.Wrap, d.unified.Nested, d.unified.Scaled = d.Wrap, d.Nested, d.Scaled
 	return d.unified.Layout(gtx)
 }
 
