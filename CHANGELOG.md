@@ -22,8 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`HighlightChanges` pairs the lines of a chunk by how alike they are**, in order, no longer by position, so
   a line added or removed above an edit keeps it marked. A split still lays its rows out by position. The
-  search has a cap per diff (some 10,000 pairs of lines, fewer for long ones); past it, a chunk pairs by
-  position.
+  search has a cap per diff, to keep its cost within about 10 ms (some 6,000 pairs of lines, fewer for long
+  ones or ones costly to compare); past it, a chunk pairs by position.
 - **`HighlightChanges` marks fewer lines**: a pair is left whole when half or more of either line changed
   (the changed characters, spaces aside, against the line's length without its indentation). Before, any
   word in common got the pair marked, however much of it was rewritten.

@@ -47,8 +47,9 @@ type DiffOptions struct {
 	// split still lays rows out by position. Two lines are no pair when they
 	// have no word in common, or when the changed characters, spaces aside,
 	// are half or more of either line's length, its indentation aside; a line
-	// with no pair is left whole. A diff too large to search, past some 10,000
-	// pairs of lines, pairs the rest by position.
+	// with no pair is left whole. The search is capped per diff, to some 6,000
+	// pairs of lines or fewer when they are long or costly to compare; past
+	// that a chunk pairs by position.
 	HighlightChanges bool
 
 	// Signs draws "+" on an added row and "-" on a deleted one, in a column

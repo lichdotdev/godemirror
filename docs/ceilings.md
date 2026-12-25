@@ -146,12 +146,14 @@ file is the trap alone.
   characters, so a file whose `conflict-marker-size` differs is not marked. With `SetPatch`, a block a gap
   cuts stays plain until the gap is filled. It is the modified file's: a split's old side shows none of it, and
   a deleted row inside one keeps the deleted colors.
-- **The search for the line that was edited has a cap, per diff** (`DiffOptions.HighlightChanges`,
-  `maxMarkPairs`): each deleted line of a chunk is compared with each added one, on the goroutine that sets the
-  diff, so a diff compares 10,000 pairs, a line counting once per 50 bytes. A chunk that needs more than is
-  left pairs by position, so a line added above an edit there leaves it unmarked; later, smaller chunks are
-  still searched. At the cap `SetDocs` costs up to about 120 ms more. A split lays rows out by position
-  either way, so the two halves of a mark may sit on different rows.
+- **The search for the line that was edited has two caps, per diff** (`DiffOptions.HighlightChanges`): it
+  runs on the goroutine that sets the diff and is kept within about 10 ms. `maxMarkPairs` is 6,000 pairs of
+  lines, a line counting once per 80 bytes, so a chunk of 77 deleted by 77 added short lines is the largest
+  searched. `maxMarkWork` is for the word diffs themselves, each counting the square of its edits: lines
+  holding the same words in another order spend it long before the pairs run out. A chunk that needs more
+  than is left pairs by position, so a line added above an edit there leaves it unmarked; once the work is
+  spent, so does every chunk after it, while a chunk merely too big leaves the pairs to smaller ones. A split
+  lays rows out by position either way, so the two halves of a mark may sit on different rows.
 - **Everything a `DiffView` is told goes through `UpdateContent`**: a new version of the file, `FillGap`,
   `SetBlocks`. The rows on screen stay until the new ones are highlighted, so an expand or a new thread shows
   a moment late on a big file. `SelectedRange` and `SelectedChanges` read the rows on screen; `Chunks` reads the
