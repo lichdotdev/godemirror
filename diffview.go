@@ -40,11 +40,15 @@ type DiffOptions struct {
 	// sit; the zero value is RevertAtRightEdge.
 	RevertPlacement RevertPlacement
 
-	// HighlightChanges tints the words that changed within a line, in each
-	// deleted line and the added line it pairs with by position in its
-	// chunk, with the theme's ChangeColors.Changed. A pair is left whole when
-	// its lines have no word in common, or when the changed characters, spaces
-	// aside, are half or more of either line's length, its indentation aside.
+	// HighlightChanges tints the words that changed within a line, with the
+	// theme's ChangeColors.Changed. In each chunk, deleted lines are paired
+	// with added ones by how alike they are, in order and no two pairs
+	// crossing, so lines added or removed around an edit do not hide it; a
+	// split still lays rows out by position. Two lines are no pair when they
+	// have no word in common, or when the changed characters, spaces aside,
+	// are half or more of either line's length, its indentation aside; a line
+	// with no pair is left whole. A diff too large to search, past some 10,000
+	// pairs of lines, pairs the rest by position.
 	HighlightChanges bool
 
 	// Signs draws "+" on an added row and "-" on a deleted one, in a column

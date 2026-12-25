@@ -146,9 +146,12 @@ file is the trap alone.
   characters, so a file whose `conflict-marker-size` differs is not marked. With `SetPatch`, a block a gap
   cuts stays plain until the gap is filled. It is the modified file's: a split's old side shows none of it, and
   a deleted row inside one keeps the deleted colors.
-- **Word marks pair a chunk's lines by position** (`DiffOptions.HighlightChanges`): the first deleted line
-  with the first added one, and so on, as a split shows them. A line added above the one that was edited
-  shifts the pairs, and the edit goes unmarked.
+- **The search for the line that was edited has a cap, per diff** (`DiffOptions.HighlightChanges`,
+  `maxMarkPairs`): each deleted line of a chunk is compared with each added one, on the goroutine that sets the
+  diff, so a diff compares 10,000 pairs, a line counting once per 50 bytes. A chunk that needs more than is
+  left pairs by position, so a line added above an edit there leaves it unmarked; later, smaller chunks are
+  still searched. At the cap `SetDocs` costs up to about 120 ms more. A split lays rows out by position
+  either way, so the two halves of a mark may sit on different rows.
 - **Everything a `DiffView` is told goes through `UpdateContent`**: a new version of the file, `FillGap`,
   `SetBlocks`. The rows on screen stay until the new ones are highlighted, so an expand or a new thread shows
   a moment late on a big file. `SelectedRange` and `SelectedChanges` read the rows on screen; `Chunks` reads the
