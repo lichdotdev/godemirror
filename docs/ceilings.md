@@ -168,6 +168,9 @@ file is the trap alone.
   incrementally. Within a run, a unified diff still parses its deleted and added rows as one interleaved text,
   so a change that opens or closes a comment can color the rows of the other side, and a run that starts inside
   a comment opened in a gap above it shows that comment as code.
+- **A revert in the gutter keeps its own press** (`RevertInGutter` with `PickLines`): on a chunk's first row,
+  while the chunk is under the pointer, the revert stands where "+" would, so a pick there starts by a drag from
+  another row's number.
 - **A `DiffView` calls back after the frame**: `DiffOptions.Expand` and `Revert` run at the end of `Layout`,
   never while it paints, so a callback may set a new diff at once. A `DiffBlock` on a line inside a gap is not
   shown until the gap is filled.

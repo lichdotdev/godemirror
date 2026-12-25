@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`DiffOptions.PickLines`**: a press on a row's number picks its line, a drag over numbers picks more, and the
+  row under the pointer shows "+" in place of its number.
+- **`DiffOptions.ExpandIcon`**: a widget in the gutter beside each expander.
+- **`TextStart`**, a `Placement` that puts a `LineWidget` on the code's first column.
+
+### Changed
+
+- A diff's expander starts on the code's column instead of one cell past it, and in a split it stands on the left
+  side, with no separator rule on either. An `ExpandWidget` is now placed that way too.
+- A `GutterCell` widget is centered on the number's cells when the gutter also has signs.
+
 ## [0.17.0] - 2026-12-24
 
 ### Added

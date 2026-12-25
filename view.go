@@ -142,6 +142,10 @@ type View struct {
 	labelWidth int
 	// signs is DiffOptions.Signs, set by a DiffView on its views.
 	signs bool
+	// pick is DiffOptions.PickLines, set the same way, and picking the line a
+	// press on a number started from, counted from 1, 0 for none.
+	pick    func()
+	picking int
 
 	frameNo uint64
 	hatches map[hatchKey]*rowImage
@@ -375,6 +379,10 @@ func (v *View) paintRows(gtx layout.Context, f frame) {
 		v.paintSign(gtx, r.line, r.y, g, cw)
 	}
 	v.paintGutterWidgets(gtx, f, rows)
+	if v.pick != nil {
+		defer clip.Rect(image.Rect(0, 0, g.gutterW, size.Y)).Push(gtx.Ops).Pop()
+		pointer.CursorPointer.Add(gtx.Ops)
+	}
 }
 
 // pageStep is the granularity of an unwrapped page, in columns: a view
@@ -401,7 +409,7 @@ func (v *View) paintImage(gtx layout.Context, img *rowImage, at image.Point, are
 }
 
 func (v *View) paintGutterLabel(gtx layout.Context, line, y int, g geometry, cw int) {
-	k := gutterKey{line, v.label(line)}
+	k := gutterKey{line, v.gutterText(line)}
 	img, ok := v.gutter[k]
 	if !ok {
 		img = v.compose(textCells(k.text), nil)
