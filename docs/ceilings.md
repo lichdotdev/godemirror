@@ -142,6 +142,13 @@ file is the trap alone.
 - **A diff past 10,000 edits is one chunk** (`maxDiffEdits`): `SetDocs` runs Myers' diff, which costs
   O((N+M)·D). A stretch of the two documents that needs more edits than that shows as all of it deleted and all
   of it inserted, not as its smallest diff.
+- **A conflict is git's default markers, whole, in the lines the diff knows** (`DiffOptions.Conflicts`): seven
+  characters, so a file whose `conflict-marker-size` differs is not marked. With `SetPatch`, a block a gap
+  cuts stays plain until the gap is filled. It is the modified file's: a split's old side shows none of it, and
+  a deleted row inside one keeps the deleted colors.
+- **Word marks pair a chunk's lines by position** (`DiffOptions.HighlightChanges`): the first deleted line
+  with the first added one, and so on, as a split shows them. A line added above the one that was edited
+  shifts the pairs, and the edit goes unmarked.
 - **Everything a `DiffView` is told goes through `UpdateContent`**: a new version of the file, `FillGap`,
   `SetBlocks`. The rows on screen stay until the new ones are highlighted, so an expand or a new thread shows
   a moment late on a big file. `SelectedRange` and `SelectedChanges` read the rows on screen; `Chunks` reads the

@@ -46,6 +46,8 @@ type diffRow struct {
 	gap *Gap
 	// spans are the words that changed against the row it pairs with.
 	spans []Span
+	// conflict is the row's place in a merge conflict of the modified file.
+	conflict conflictLine
 }
 
 // hunk is a stretch of the diff that is shown. Its starts are the line

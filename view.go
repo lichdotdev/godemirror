@@ -133,6 +133,8 @@ type View struct {
 
 	// labelWidth is the widest gutter label in cells.
 	labelWidth int
+	// signs is DiffOptions.Signs, set by a DiffView on its views.
+	signs bool
 
 	frameNo uint64
 	hatches map[hatchKey]*rowImage
@@ -150,8 +152,8 @@ type View struct {
 	formatNumber func(line int) string
 }
 
-// gutterKey names a gutter label's image: its line and its text, which an
-// Editor's FormatNumber may change while the line stays.
+// gutterKey names a gutter label's or a sign's image: its line and its text,
+// which an Editor's FormatNumber may change while the line stays.
 type gutterKey struct {
 	line int
 	text string
@@ -304,7 +306,7 @@ type geometry struct {
 }
 
 func (v *View) geometry(size image.Point, cw int) geometry {
-	return geometryOf(v.labelWidth, size.X, cw)
+	return geometryOf(v.labelWidth+v.signWidth(), size.X, cw)
 }
 
 // geometryOf is the geometry of a view width pixels wide, with cw-wide cells
@@ -362,6 +364,7 @@ func (v *View) paintRows(gtx layout.Context, f frame) {
 			continue
 		}
 		v.paintGutterLabel(gtx, r.line, r.y, g, cw)
+		v.paintSign(gtx, r.line, r.y, g, cw)
 	}
 	v.paintGutterWidgets(gtx, f, rows)
 }
@@ -397,7 +400,7 @@ func (v *View) paintGutterLabel(gtx layout.Context, line, y int, g geometry, cw 
 		v.gutter[k] = img
 	}
 	img.used = v.frameNo
-	at := image.Pt(g.gutterW-cw-img.size.X, y)
+	at := image.Pt(g.gutterW-(1+v.signWidth())*cw-img.size.X, y)
 	v.paintImage(gtx, img, at, image.Rect(0, y, g.gutterW, y+img.size.Y))
 }
 
@@ -421,10 +424,21 @@ func (v *View) row(line, segment, firstCol, cols int) *rowImage {
 		img.used = v.frameNo
 		return img
 	}
-	img := v.compose(l[from:to], cellTags[from:to])
+	img := v.composeRow(line, l[from:to], cellTags[from:to])
 	img.used = v.frameNo
 	v.rows[k] = img
 	return img
+}
+
+// composeRow is compose for the cells of line, which a conflict's marker
+// writes in one color. The line decides it, and new content drops the rows.
+func (v *View) composeRow(line int, cells []rune, cellTags []*lezer.TagSet) *rowImage {
+	c, ok := v.markerColor(line)
+	if !ok || len(cells) == 0 {
+		return v.compose(cells, cellTags)
+	}
+	dst := v.rasterizeStyled(cells, func(int) TagStyle { return TagStyle{Color: c} })
+	return &rowImage{op: v.imageOp(dst), size: dst.Bounds().Size()}
 }
 
 // compose rasterizes cells into a transparent row image, styled by their

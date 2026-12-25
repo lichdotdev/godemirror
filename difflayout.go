@@ -331,7 +331,10 @@ func split(rows []diffRow) (left, right side) {
 	for i := 0; i < len(rows); {
 		chunk := rows[i].chunk
 		if chunk == 0 {
-			l, r = append(l, rows[i]), append(r, rows[i])
+			old := rows[i]
+			// The markers are the modified file's alone.
+			old.conflict = notInConflict
+			l, r = append(l, old), append(r, rows[i])
 			i++
 			continue
 		}

@@ -103,7 +103,9 @@ sideways. A scroll the program makes glides there in 140 ms.
 `DiffView` diffs two documents itself, or shows a file of a `git diff` patch,
 unified or split: unchanged runs collapsed behind expanders, the words
 that changed within a line tinted, a Revert on the chunk under the pointer, and
-review threads anchored to file lines.
+review threads anchored to file lines. Ask for them and each changed line gets a
+`+` or `-` in the gutter, and the merge conflicts of a file get colors of their
+own.
 
 <img src="docs/media/diff.png" alt="A split DiffView: a deleted line and an added one, words that changed tinted, an unchanged run collapsed, and a Revert on the chunk under the pointer" width="880" />
 

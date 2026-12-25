@@ -42,9 +42,26 @@ type DiffOptions struct {
 
 	// HighlightChanges tints the words that changed within a line, in each
 	// deleted line and the added line it pairs with by position in its
-	// chunk, with the theme's ChangeColors.Changed. Lines with no word in
-	// common are left whole.
+	// chunk, with the theme's ChangeColors.Changed. A pair is left whole when
+	// its lines have no word in common, or when the changed characters, spaces
+	// aside, are half or more of either line's length, its indentation aside.
 	HighlightChanges bool
+
+	// Signs draws "+" on an added row and "-" on a deleted one, in a column
+	// of the gutter between the line number and the code, in the change's
+	// ChangeColors.Accent. It is drawn on a wrapped row's first line only and
+	// is not part of the text a selection copies.
+	Signs bool
+
+	// Conflicts draws the merge conflicts in the modified file: the rows from
+	// a "<<<<<<<" line to its ">>>>>>>", with the "=======" between them and
+	// diff3's "|||||||", take DiffColors.Conflict in place of Added, the
+	// marker lines are written in its Accent, and they get no sign and no
+	// word marks. Only a whole block in that order counts. Set it for a file
+	// that is in conflict: a file may as well hold those lines as plain text.
+	// A patch shows only its hunks, so a block a gap cuts is marked once the
+	// gap is filled.
+	Conflicts bool
 
 	// StyleTags add rules to the Lezer grammars they name, on both sides,
 	// as Content.StyleTags does for a View.
@@ -120,6 +137,9 @@ func newDiffView(r *glyphs.Rasterizer, size unit.Sp, opts DiffOptions) *DiffView
 		opts:    opts,
 		unified: newView(r, size),
 		split:   &Split{Left: newView(r, size), Right: newView(r, size)},
+	}
+	for _, v := range []*View{d.unified, d.split.Left, d.split.Right} {
+		v.signs = opts.Signs
 	}
 	d.affordances.labels = map[labelKey]*rowImage{}
 	d.onScreen = map[*View]*viewRows{d.unified: {}, d.split.Left: {}, d.split.Right: {}}
@@ -248,6 +268,9 @@ func (d *DiffView) Layout(gtx layout.Context) (layout.Dimensions, error) {
 // layOut lays the rows out, unified and split.
 func (d *DiffView) layOut() {
 	d.rows = d.src.rows(d.filled)
+	if d.opts.Conflicts {
+		markConflicts(d.rows, d.src.newLines)
+	}
 	if d.opts.HighlightChanges {
 		markChanges(d.rows)
 	}
@@ -316,6 +339,12 @@ func rowDecoration(r diffRow) LineDecoration {
 		d.role = roleFiller
 	case rowSeparator:
 		d.role = roleSeparator
+	}
+	switch r.conflict {
+	case inConflict:
+		d.role = roleConflict
+	case onMarker:
+		d.role = roleConflictMarker
 	}
 	return d
 }
