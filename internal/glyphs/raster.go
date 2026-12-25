@@ -74,6 +74,9 @@ type Rasterizer struct {
 	cellW  int
 	cellH  int
 	ascent int
+	// lineH is the row height asked for; fontH is the font's own, and top
+	// how far under the row's top a taller row puts it.
+	lineH, fontH, top int
 
 	underline, strikethrough Rule
 	// lookup names a font covering a character, or none with an empty path;
@@ -267,15 +270,36 @@ func (r *Rasterizer) SetSize(px float64) error {
 		}
 		f.face = face
 	}
+	r.measure()
+	r.byRune = map[rune]*fontFace{}
+	return nil
+}
+
+// SetLineHeight makes a row px high, the font centered in it; a px under the
+// font's own height leaves it that. It drops every cached mask when it
+// changes.
+func (r *Rasterizer) SetLineHeight(px int) {
+	if px == r.lineH {
+		return
+	}
+	r.lineH = px
+	if r.px > 0 {
+		r.measure()
+	}
+}
+
+// measure takes the cell from the primary face at the current size and line
+// height, and drops the masks placed in the old one.
+func (r *Rasterizer) measure() {
 	m := r.styles[0].face.Metrics()
 	adv, _ := r.styles[0].face.GlyphAdvance('M')
 	r.cellW = adv.Ceil()
-	r.ascent = m.Ascent.Ceil()
-	r.cellH = (m.Ascent + m.Descent).Ceil()
+	r.fontH = (m.Ascent + m.Descent).Ceil()
+	r.cellH = max(r.fontH, r.lineH)
+	r.top = (r.cellH - r.fontH) / 2
+	r.ascent = r.top + m.Ascent.Ceil()
 	r.underline, r.strikethrough = r.rules(m)
 	r.masks = map[Key]*Mask{}
-	r.byRune = map[rune]*fontFace{}
-	return nil
 }
 
 func (r *Rasterizer) covers(f *fontFace, c rune) bool {
@@ -346,7 +370,7 @@ func (r *Rasterizer) Mask(k Key) *Mask {
 // fonts (Go Mono, JetBrains Mono, Noto Sans Mono) it is empty, which would
 // hide the character.
 func (r *Rasterizer) tofu(cells int) *Mask {
-	box := image.Rect(0, 0, cells*r.cellW, r.cellH).Inset(max(r.cellW/8, 1))
+	box := image.Rect(0, 0, cells*r.cellW, r.fontH).Inset(max(r.cellW/8, 1))
 	a := image.NewAlpha(image.Rect(0, 0, box.Dx(), box.Dy()))
 	stroke := max(r.cellW/12, 1)
 	inner := a.Bounds().Inset(stroke)
@@ -357,7 +381,7 @@ func (r *Rasterizer) tofu(cells int) *Mask {
 			}
 		}
 	}
-	return &Mask{Img: a, Off: box.Min}
+	return &Mask{Img: a, Off: box.Min.Add(image.Pt(0, r.top))}
 }
 
 // Rule is a line across a cell, as text decorations draw it: Y is its top in
@@ -378,7 +402,7 @@ func (r *Rasterizer) rules(m font.Metrics) (underline, strikethrough Rule) {
 		thickness = max(int(float64(post.UnderlineThickness)*scale+0.5), 1)
 		below = max(int(float64(-post.UnderlinePosition)*scale+0.5), 1)
 	}
-	underline = Rule{Y: min(r.ascent+below, r.cellH-thickness), Thickness: thickness}
+	underline = Rule{Y: min(r.ascent+below, r.top+r.fontH-thickness), Thickness: thickness}
 	strikethrough = Rule{Y: strikethroughY(r.ascent, m.XHeight, thickness), Thickness: thickness}
 	return underline, strikethrough
 }
@@ -409,5 +433,10 @@ func (r *Rasterizer) CellW() int { return r.cellW }
 // Ascent is how far a row's baseline is below its top.
 func (r *Rasterizer) Ascent() int { return r.ascent }
 
-// CellH is the height of one line in pixels at the current size.
+// CellH is the height of one row in pixels at the current size and line
+// height.
 func (r *Rasterizer) CellH() int { return r.cellH }
+
+// TextBottom is how far under a row's top the font ends: CellH, unless the
+// line height made the row taller.
+func (r *Rasterizer) TextBottom() int { return r.top + r.fontH }

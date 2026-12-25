@@ -26,6 +26,10 @@ file is the trap alone.
   (fontconfig gone mid-session, a broken font file), is drawn as a box and never fails `Layout`. The miss is
   cached per character until the size changes, so a font installed while the view is open shows only after
   that. The fonts' own `.notdef` is not used: Go Mono, JetBrains Mono and Noto Sans Mono leave it empty.
+- **A taller row (`LineHeight`) does not stretch glyphs**: the font stays at its own height in the middle of the
+  row, so box-drawing and block characters no longer join from one line to the next, where a terminal would
+  stretch them. Underlines and squiggles stay under the text; only fills take the whole row. A `Split`'s and a
+  `DiffView`'s height is set on them: one set on a `Split`'s side is overwritten by its `Layout`.
 - **A character is one or two cells, never zero**: the width table (`glyphs.Width`, Unicode 18.0.0's East
   Asian Wide and Fullwidth plus Emoji_Presentation) gives the wide ones two. Zero-width characters (combining
   marks, ZWJ, variation selectors) still take a cell each: a combining accent leaves a gap after its letter,

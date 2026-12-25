@@ -216,11 +216,16 @@ func (e *Editor) paintDiagnostics(gtx layout.Context) {
 	for _, d := range e.diags {
 		c := e.Theme.Diagnostics.of(d.severity())
 		for _, b := range e.rangeBoxes(d.From, d.To) {
-			paintWave(gtx, c, b.Min.X, b.Max.X, b.Max.Y)
+			paintWave(gtx, c, b.Min.X, b.Max.X, e.textBottom(b))
 		}
 	}
 	code.Pop()
 	e.paintDiagnosticDots(gtx)
+}
+
+// textBottom is where the text ends in the row box b, where underlines go.
+func (e *Editor) textBottom(b image.Rectangle) int {
+	return b.Min.Y + e.view.r.TextBottom()
 }
 
 // paintWave draws a wavy line from x0 to x1 ending at bottom, the wave of

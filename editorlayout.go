@@ -30,6 +30,7 @@ const (
 func (e *Editor) Layout(gtx layout.Context) (layout.Dimensions, error) {
 	v := e.view
 	v.Wrap, v.Theme, v.ReduceMotion = e.Wrap, e.Theme, e.ReduceMotion
+	v.LineHeight = e.LineHeight
 	v.formatNumber = nil
 	if format := e.FormatNumber; format != nil {
 		v.formatNumber = func(line int) string { return format(line, e.shown) }

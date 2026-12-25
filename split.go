@@ -31,6 +31,8 @@ type Split struct {
 	Nested bool
 	// Scaled is View.Scaled for both sides.
 	Scaled bool
+	// LineHeight is View.LineHeight for both sides.
+	LineHeight unit.Sp
 }
 
 // NewSplit builds a split view whose two sides draw family at size, from one
@@ -64,6 +66,7 @@ func (s *Split) Layout(gtx layout.Context) (layout.Dimensions, error) {
 	s.Left.Wrap, s.Right.Wrap = s.Wrap, s.Wrap
 	s.Left.Nested, s.Right.Nested = s.Nested, s.Nested
 	s.Left.Scaled, s.Right.Scaled = s.Scaled, s.Scaled
+	s.Left.LineHeight, s.Right.LineHeight = s.LineHeight, s.LineHeight
 	lf, err := s.Left.prepare(lgtx)
 	if err != nil {
 		return layout.Dimensions{}, err

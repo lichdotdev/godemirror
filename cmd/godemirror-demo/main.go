@@ -39,6 +39,7 @@ var (
 	flagTheme   = flag.String("theme", "", "use a ported CodeMirror theme: onedark, dracula, githublight, githubdark or nord")
 	flagFont    = flag.String("font", "JetBrainsMono Nerd Font", "font family, resolved to files as godemirror.New does")
 	flagSize    = flag.Float64("size", 13, "font size in sp")
+	flagLine    = flag.Float64("lineheight", 0, "row height in sp; 0 is the font's own")
 	flagWidth   = flag.Int("width", 1200, "window width in px")
 	flagHeight  = flag.Int("height", 800, "window height in px")
 	flagShot    = flag.String("shot", "", "headless: write a PNG of the last frame here")

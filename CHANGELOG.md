@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`LineHeight`, on `View`, `Split`, `DiffView` and `Editor`**: how tall a row is, in `unit.Sp`, with the text
+  centered in it and backgrounds, the selection, the caret and the gutter filling it. Zero, the default, and
+  anything under the font's own height draw as before. `DiffView.Height`, scrolling, hit testing and popups
+  count in the taller rows, and underlines stay under the text.
+
 ## [0.16.0] - 2026-12-04
 
 ### Added

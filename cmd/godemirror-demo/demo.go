@@ -98,7 +98,7 @@ func newDemo() (*demo, error) {
 		return nil, err
 	}
 	d.diff.SetTheme(d.theme)
-	d.diff.Split, d.diff.Wrap = *flagSplit, *flagWrap
+	d.diff.Split, d.diff.Wrap, d.diff.LineHeight = *flagSplit, *flagWrap, unit.Sp(*flagLine)
 	if *flagOld != "" {
 		return d, d.loadDocs()
 	}
@@ -113,7 +113,7 @@ func (d *demo) loadFile() error {
 	if d.file, err = godemirror.New(*flagFont, unit.Sp(*flagSize)); err != nil {
 		return err
 	}
-	d.file.Theme, d.file.Wrap = d.theme, *flagWrap
+	d.file.Theme, d.file.Wrap, d.file.LineHeight = d.theme, *flagWrap, unit.Sp(*flagLine)
 	d.file.SetContent(godemirror.Content{Filename: *flagFile, Text: string(text)})
 	return nil
 }
@@ -126,7 +126,7 @@ func (d *demo) loadEditor() error {
 	if d.editor, err = godemirror.NewEditor(*flagFont, unit.Sp(*flagSize)); err != nil {
 		return err
 	}
-	d.editor.Theme, d.editor.Wrap = d.theme, *flagWrap
+	d.editor.Theme, d.editor.Wrap, d.editor.LineHeight = d.theme, *flagWrap, unit.Sp(*flagLine)
 	d.editor.RectangularSelection, d.editor.CrosshairCursor = true, true
 	return d.editor.SetState(godemirror.EditorStateConfig{Filename: *flagFile, Doc: string(text), AllowMultipleSelections: true})
 }
