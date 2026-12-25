@@ -67,6 +67,9 @@ type PopupColors struct {
 // translucent and is mixed over the theme's background.
 type DiffColors struct {
 	Added, Deleted ChangeColors
+	// Conflict draws the rows of a merge conflict (DiffOptions.Conflicts);
+	// its Changed is not used. A zero Conflict draws them as Added.
+	Conflict ChangeColors
 	// Separator rules the row standing for lines a diff leaves out, when it
 	// offers nothing to expand them with.
 	Separator color.NRGBA
@@ -82,9 +85,11 @@ type DiffColors struct {
 // and HoverBackground while the pointer is over its chunk; its gutter cell's
 // GutterBackground, and a Strip down that cell's left edge. Changed tints the
 // words that changed within the line (DiffOptions.HighlightChanges), over its
-// background.
+// background. Accent is the change's own color as text: its sign
+// (DiffOptions.Signs) and a conflict's marker lines. A zero Accent takes
+// Strip.
 type ChangeColors struct {
-	Background, HoverBackground, GutterBackground, Strip, Changed color.NRGBA
+	Background, HoverBackground, GutterBackground, Strip, Changed, Accent color.NRGBA
 }
 
 // The emerald and red of the diff colors, at the percentages a CSS
@@ -93,6 +98,8 @@ type ChangeColors struct {
 // is a step deeper than the hover tint, picked by eye on the demo.
 var (
 	emerald400 = color.NRGBA{R: 0x00, G: 0xd4, B: 0x92, A: 0xff}
+	emerald700 = color.NRGBA{R: 0x00, G: 0x7a, B: 0x55, A: 0xff}
+	red600     = color.NRGBA{R: 0xe7, G: 0x00, B: 0x0b, A: 0xff}
 	emerald500 = color.NRGBA{R: 0x00, G: 0xbc, B: 0x7d, A: 0xff}
 	red400     = color.NRGBA{R: 0xff, G: 0x64, B: 0x67, A: 0xff}
 	red500     = color.NRGBA{R: 0xfb, G: 0x2c, B: 0x36, A: 0xff}
@@ -115,6 +122,8 @@ func percent(c color.NRGBA, p int) color.NRGBA {
 // The blue and the amber of the diagnostics, and the zinc of the popups,
 // from the same oklch palette as the rest.
 var (
+	amber500 = rgb(0xfe9a00)
+	amber700 = rgb(0xbb4d00)
 	blue400  = rgb(0x51a2ff)
 	blue600  = rgb(0x155dfc)
 	amber600 = rgb(0xe17100)
@@ -144,12 +153,16 @@ var DarkTheme = Theme{
 		Added: ChangeColors{
 			Background: percent(emerald400, 14), HoverBackground: percent(emerald500, 20),
 			GutterBackground: percent(emerald500, 18), Strip: emerald500,
-			Changed: percent(emerald400, 30),
+			Changed: percent(emerald400, 30), Accent: emerald400,
 		},
 		Deleted: ChangeColors{
 			Background: percent(red400, 12), HoverBackground: percent(red500, 17),
 			GutterBackground: percent(red500, 15), Strip: red500,
-			Changed: percent(red400, 30),
+			Changed: percent(red400, 30), Accent: red400,
+		},
+		Conflict: ChangeColors{
+			Background: percent(amber400, 12), HoverBackground: percent(amber500, 18),
+			GutterBackground: percent(amber500, 16), Strip: amber500, Accent: amber400,
 		},
 		Separator:       percent(rgb(0xffffff), 10),
 		Filler:          percent(rgb(0xffffff), 7),
@@ -185,12 +198,16 @@ var LightTheme = Theme{
 		Added: ChangeColors{
 			Background: percent(emerald500, 12), HoverBackground: percent(emerald500, 20),
 			GutterBackground: percent(emerald500, 18), Strip: emerald500,
-			Changed: percent(emerald500, 25),
+			Changed: percent(emerald500, 25), Accent: emerald700,
 		},
 		Deleted: ChangeColors{
 			Background: percent(red500, 10), HoverBackground: percent(red500, 17),
 			GutterBackground: percent(red500, 15), Strip: red500,
-			Changed: percent(red500, 22),
+			Changed: percent(red500, 22), Accent: red600,
+		},
+		Conflict: ChangeColors{
+			Background: percent(amber400, 20), HoverBackground: percent(amber400, 32),
+			GutterBackground: percent(amber400, 28), Strip: amber600, Accent: amber700,
 		},
 		Separator:       rgb(0xdadadd),
 		Filler:          percent(rgb(0x18181b), 7),

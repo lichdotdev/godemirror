@@ -30,6 +30,8 @@ var (
 	flagDiff    = flag.String("diff", "", "show the first file of this unified diff (git diff)")
 	flagNew     = flag.String("new", "", "with -diff, the new file's text, which fills the lines the diff left out")
 	flagChanges = flag.Bool("changes", false, "in a diff, tint the words that changed within a line")
+	flagSigns   = flag.Bool("signs", false, "in a diff, a + or - beside each changed line's number")
+	flagMerge   = flag.Bool("conflicts", false, "in a diff, draw the new file's merge conflicts")
 	flagSplit   = flag.Bool("split", false, "start a split diff")
 	flagNarrow  = flag.Bool("narrow", false, "in a diff, one line number per row and the revert in the gutter")
 	flagWrap    = flag.Bool("wrap", false, "wrap long lines instead of scrolling sideways")
