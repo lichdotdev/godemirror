@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-24
+
 ### Added
 
 - **`LineHeight`, on `View`, `Split`, `DiffView` and `Editor`**: how tall a row is, in `unit.Sp`, with the text
@@ -19,11 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (diff3's `|||||||` included), in `DiffColors.Conflict`, with the marker lines in its accent, and no sign or
   word marks. Only a whole, well ordered block counts, and nothing is marked unless asked.
 - **`DiffColors.Conflict` and `ChangeColors.Accent`**, set in `DarkTheme`, `LightTheme` and the ported themes.
-  A zero `Conflict` draws as `Added`, and a zero `Accent` takes `Strip`. A `ChangeColors` or `DiffColors`
-  written without field names no longer compiles: name the fields.
+  A zero `Conflict` draws as `Added`, and a zero `Accent` takes `Strip`.
 
 ### Changed
 
+- **`ChangeColors` and `DiffColors` have new fields**: a literal of either written without field names no
+  longer compiles. Name the fields.
 - **`HighlightChanges` pairs the lines of a chunk by how alike they are**, in order, no longer by position, so
   a line added or removed above an edit keeps it marked. A split still lays its rows out by position. The
   search has a cap per diff, to keep its cost within about 10 ms (some 6,000 pairs of lines, fewer for long
@@ -582,7 +585,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   wrapping never splits one, and a gutter label's width counts them too.
   `Pos.Col` and `Span` still count runes.
 
-[Unreleased]: https://github.com/lichdotdev/godemirror/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/lichdotdev/godemirror/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/lichdotdev/godemirror/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/lichdotdev/godemirror/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/lichdotdev/godemirror/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/lichdotdev/godemirror/compare/v0.14.0...v0.14.1
