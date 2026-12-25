@@ -40,10 +40,16 @@ func TestWordMarksFindTheLineThatWasEdited(t *testing.T) {
 		want           []string
 	}{
 		{
-			"lines added before the edited one",
-			"e.lsp.Hover(e.path, line, col)",
-			"if e.tip.holds(line, col) {\n\treturn\n}\ne.lsp.Hover(e.path, line, col, e.showHover)",
-			[]string{"+e.lsp.Hover(e.path, line, col[, e.showHover])"},
+			"three lines added before the edited one",
+			"{\n\te.lsp.Hover(e.path, line, col)\n}",
+			"{\n\tif e.tip.holds(line, col) {\n\t\treturn\n\t}\n\te.lsp.Hover(e.path, line, col, e.showHover)\n}",
+			[]string{"+\te.lsp.Hover(e.path, line, col[, e.showHover])"},
+		},
+		{
+			"three lines removed before the edited one",
+			"{\n\tif e.tip.holds(line, col) {\n\t\treturn\n\t}\n\te.lsp.Hover(e.path, line, col, e.showHover)\n}",
+			"{\n\te.lsp.Hover(e.path, line, col)\n}",
+			[]string{"-\te.lsp.Hover(e.path, line, col[, e.showHover])"},
 		},
 		{
 			"a line deleted before it",
