@@ -89,6 +89,8 @@ func newDemo() (*demo, error) {
 		Expand:           d.expand,
 		Revert:           d.revert,
 		HighlightChanges: *flagChanges,
+		Signs:            *flagSigns,
+		Conflicts:        *flagMerge,
 	}
 	if *flagNarrow {
 		opts.UnifiedGutter, opts.RevertPlacement = godemirror.OneColumnGutter, godemirror.RevertInGutter

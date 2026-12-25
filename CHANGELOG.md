@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`DiffOptions.Signs`** draws `+` on an added row and `-` on a deleted one, in a gutter column of its own
+  between the number and the code, on a wrapped row's first line only. The sign is not copied with the code.
+- **`DiffOptions.Conflicts`** draws the merge conflicts of the modified file, from `<<<<<<<` to `>>>>>>>`
+  (diff3's `|||||||` included), in `DiffColors.Conflict`, with the marker lines in its accent, and no sign or
+  word marks. Only a whole, well ordered block counts, and nothing is marked unless asked.
+- **`DiffColors.Conflict` and `ChangeColors.Accent`**, set in `DarkTheme`, `LightTheme` and the ported themes.
+  A zero `Conflict` draws as `Added`, and a zero `Accent` takes `Strip`. A `ChangeColors` or `DiffColors`
+  written without field names no longer compiles: name the fields.
+
+### Changed
+
+- **`HighlightChanges` pairs the lines of a chunk by how alike they are**, in order, no longer by position, so
+  a line added or removed above an edit keeps it marked. A split still lays its rows out by position. The
+  search has a cap per diff, to keep its cost within about 10 ms (some 6,000 pairs of lines, fewer for long
+  ones or ones costly to compare); past it, a chunk pairs by position.
+- **`HighlightChanges` marks fewer lines**: a pair is left whole when half or more of either line changed
+  (the changed characters, spaces aside, against the line's length without its indentation). Before, any
+  word in common got the pair marked, however much of it was rewritten.
+
 ## [0.16.0] - 2026-12-04
 
 ### Added

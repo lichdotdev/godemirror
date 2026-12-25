@@ -54,27 +54,42 @@ const (
 	roleDeleted
 	roleSeparator
 	roleFiller
+	roleConflict
+	roleConflictMarker
 )
+
+// of is the colors a changed row of role takes, ok false for a row that is
+// no change.
+func (c DiffColors) of(role diffRole) (ChangeColors, bool) {
+	switch role {
+	case roleAdded:
+		return c.Added, true
+	case roleDeleted:
+		return c.Deleted, true
+	case roleConflict, roleConflictMarker:
+		if c.Conflict == (ChangeColors{}) {
+			return c.Added, true
+		}
+		return c.Conflict, true
+	}
+	return ChangeColors{}, false
+}
 
 // themed is d with the colors its role takes from c.
 func (d LineDecoration) themed(c DiffColors) LineDecoration {
-	change := func(cc ChangeColors) {
+	if cc, ok := c.of(d.role); ok {
 		d.Background, d.HoverBackground = cc.Background, cc.HoverBackground
 		d.GutterBackground, d.GutterStrip = cc.GutterBackground, cc.Strip
 		if len(d.Spans) == 0 {
-			return
+			return d
 		}
 		spans := make([]Span, len(d.Spans))
-		for i, s := range d.Spans {
-			spans[i] = Span{s.From, s.To, cc.Changed}
+		for i, sp := range d.Spans {
+			spans[i] = Span{sp.From, sp.To, cc.Changed}
 		}
 		d.Spans = spans
 	}
 	switch d.role {
-	case roleAdded:
-		change(c.Added)
-	case roleDeleted:
-		change(c.Deleted)
 	case roleSeparator:
 		d.Rule = c.Separator
 	case roleFiller:

@@ -22,15 +22,15 @@ func (d *DiffView) Height(gtx layout.Context, width int) (int, error) {
 	}
 	cw, ch := r.CellW(), r.CellH()
 	if !d.Split {
-		return rowCount(d.unifiedSide, d.Wrap, geometryOf(widestLabel(d.unifiedSide.labels), width, cw).cols) * ch, nil
+		return rowCount(d.unifiedSide, d.Wrap, geometryOf(widestLabel(d.unifiedSide.labels)+d.unified.signWidth(), width, cw).cols) * ch, nil
 	}
 	leftW, rightW := splitWidths(width, splitDivider(gtx))
 	left, right := d.leftSide, d.rightSide
 	if !d.Wrap {
 		return len(left.rows) * ch, nil
 	}
-	lcols := geometryOf(widestLabel(left.labels), leftW, cw).cols
-	rcols := geometryOf(widestLabel(right.labels), rightW, cw).cols
+	lcols := geometryOf(widestLabel(left.labels)+d.split.Left.signWidth(), leftW, cw).cols
+	rcols := geometryOf(widestLabel(right.labels)+d.split.Right.signWidth(), rightW, cw).cols
 	rows := 0
 	for i := range left.rows {
 		rows += max(rowsOf(left.rows[i], lcols), rowsOf(right.rows[i], rcols))
