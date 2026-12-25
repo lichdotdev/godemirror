@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`LineHeight`, on `View`, `Split`, `DiffView` and `Editor`**: how tall a row is, in `unit.Sp`, with the text
+  centered in it and backgrounds, the selection, the caret and the gutter filling it. Zero, the default, and
+  anything under the font's own height draw as before. `DiffView.Height`, scrolling, hit testing and popups
+  count in the taller rows, and underlines stay under the text.
 - **`DiffOptions.Signs`** draws `+` on an added row and `-` on a deleted one, in a gutter column of its own
   between the number and the code, on a wrapped row's first line only. The sign is not copied with the code.
 - **`DiffOptions.Conflicts`** draws the merge conflicts of the modified file, from `<<<<<<<` to `>>>>>>>`

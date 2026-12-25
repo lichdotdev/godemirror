@@ -42,6 +42,8 @@ type Editor struct {
 	// ReduceMotion is View.ReduceMotion of the editor: page motions and far
 	// cursor moves scroll at once instead of gliding.
 	ReduceMotion bool
+	// LineHeight is View.LineHeight of the editor.
+	LineHeight unit.Sp
 	// FormatNumber, when set, spells the gutter's number of line lineNo
 	// (counted from 1) in state, the one on screen, as the formatNumber
 	// option of @codemirror/view 6.43.15's lineNumbers: relative numbers

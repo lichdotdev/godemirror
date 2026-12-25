@@ -20,6 +20,7 @@ func (d *DiffView) Height(gtx layout.Context, width int) (int, error) {
 	if err := r.SetSize(float64(gtx.Sp(d.unified.size))); err != nil {
 		return 0, err
 	}
+	r.SetLineHeight(gtx.Sp(d.LineHeight))
 	cw, ch := r.CellW(), r.CellH()
 	if !d.Split {
 		return rowCount(d.unifiedSide, d.Wrap, geometryOf(widestLabel(d.unifiedSide.labels)+d.unified.signWidth(), width, cw).cols) * ch, nil

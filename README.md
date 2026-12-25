@@ -94,7 +94,8 @@ and how to install it: `servers.Lookup("main.go")` returns gopls first.
 search, decorations on lines, any Gio widget on a line or between lines, and
 `Split` shows two in two columns, row for row. Lines wrap the way CSS `pre-wrap`
 does, each continuation row hanging under its line's indentation, or scroll
-sideways. A scroll the program makes glides there in 140 ms.
+sideways. A scroll the program makes glides there in 140 ms. `LineHeight` makes the rows taller than the font,
+here and in the diff view and the editor.
 
 <img src="docs/media/wrap.png" alt="A Go file wrapped to a narrow width, each continuation row hanging under its line's indentation" width="620" />
 

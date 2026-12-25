@@ -38,6 +38,12 @@ type View struct {
 	// doubles whole lines of pixels. It costs the GPU more for every new row,
 	// so leave it off for a view drawn at its own size, which looks the same.
 	Scaled bool
+	// LineHeight is how tall a row is, the text centered in it; backgrounds,
+	// the selection, the caret and the gutter fill it. Zero, and anything
+	// under the font's own height, is the font's own. It is in Sp like the
+	// size given to New, so a user's font scale keeps the proportion between
+	// the two.
+	LineHeight unit.Sp
 	// Theme colors the view; it starts as DarkTheme. A change shows on the
 	// next Layout, which composes the rows on screen again.
 	Theme Theme
@@ -54,12 +60,13 @@ type View struct {
 	// instead of gliding there; Gio reports no platform preference for it.
 	ReduceMotion bool
 
-	// r may be shared with the other side of a Split; px, composedIn and
-	// composedScaled are the size, the theme and the Scaled this view's row
-	// images were composed at.
+	// r may be shared with the other side of a Split; px, rowH, composedIn
+	// and composedScaled are the size, the row height, the theme and the
+	// Scaled this view's row images were composed at.
 	r              *glyphs.Rasterizer
 	size           unit.Sp
 	px             float64
+	rowH           int
 	composedIn     Theme
 	composedScaled bool
 	doc            *document
@@ -263,8 +270,9 @@ func (v *View) prepare(gtx layout.Context) (frame, error) {
 	if err := v.r.SetSize(px); err != nil {
 		return frame{}, err
 	}
-	if px != v.px {
-		v.px = px
+	v.r.SetLineHeight(gtx.Sp(v.LineHeight))
+	if ch := v.r.CellH(); px != v.px || ch != v.rowH {
+		v.px, v.rowH = px, ch
 		v.dropRows()
 		v.wrapCols = -1
 	}

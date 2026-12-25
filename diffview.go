@@ -91,6 +91,8 @@ type DiffView struct {
 	Nested bool
 	// Scaled is View.Scaled for the whole diff.
 	Scaled bool
+	// LineHeight is View.LineHeight for the whole diff.
+	LineHeight unit.Sp
 
 	opts    DiffOptions
 	unified *View
@@ -264,9 +266,11 @@ func (d *DiffView) Layout(gtx layout.Context) (layout.Dimensions, error) {
 	defer d.affordances.runQueued()
 	if d.Split {
 		d.split.Wrap, d.split.Nested, d.split.Scaled = d.Wrap, d.Nested, d.Scaled
+		d.split.LineHeight = d.LineHeight
 		return d.split.Layout(gtx)
 	}
 	d.unified.Wrap, d.unified.Nested, d.unified.Scaled = d.Wrap, d.Nested, d.Scaled
+	d.unified.LineHeight = d.LineHeight
 	return d.unified.Layout(gtx)
 }
 

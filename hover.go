@@ -215,7 +215,8 @@ func (e *Editor) paintLink(gtx layout.Context) {
 	}
 	thick := max(gtx.Dp(1), 1)
 	for _, b := range e.rangeBoxes(e.link.from, e.link.to) {
-		line := image.Rect(b.Min.X, b.Max.Y-thick-1, b.Max.X, b.Max.Y-1)
+		bottom := e.textBottom(b)
+		line := image.Rect(b.Min.X, bottom-thick-1, b.Max.X, bottom-1)
 		paint.FillShape(gtx.Ops, e.Theme.Foreground, clip.Rect(line).Op())
 	}
 }
