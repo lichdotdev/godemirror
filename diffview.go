@@ -31,6 +31,16 @@ type DiffOptions struct {
 	// gets what it acts on and the function its click calls.
 	ExpandWidget func(g Gap, expand func()) layout.Widget
 	RevertWidget func(c Chunk, revert func()) layout.Widget
+	// ExpandIcon is a widget for the gutter beside each expander, placed as
+	// GutterCell is, with the gap and the function its click calls; nil draws
+	// none.
+	ExpandIcon func(g Gap, expand func()) layout.Widget
+	// PickLines is called when a press on a row's number, or a drag from one
+	// over others, is released: the rows are then the selection, for
+	// SelectedRange and SelectedChanges. While it is set, the row under the
+	// pointer shows "+" in place of its number. A revert in the gutter keeps
+	// its own press. nil leaves the numbers inert.
+	PickLines func()
 
 	// UnifiedGutter is how a unified diff numbers its rows; the zero value
 	// is TwoColumnGutter. A split diff always has one number per
@@ -147,6 +157,9 @@ func newDiffView(r *glyphs.Rasterizer, size unit.Sp, opts DiffOptions) *DiffView
 	}
 	for _, v := range []*View{d.unified, d.split.Left, d.split.Right} {
 		v.signs = opts.Signs
+		if opts.PickLines != nil {
+			v.pick = d.affordances.queue(opts.PickLines)
+		}
 	}
 	d.affordances.labels = map[labelKey]*rowImage{}
 	d.onScreen = map[*View]*viewRows{d.unified: {}, d.split.Left: {}, d.split.Right: {}}
@@ -327,10 +340,11 @@ func (d *DiffView) content(s side, v *View, shows func(Side) bool) Content {
 		}
 	}
 	c.Widgets = d.widgets(s, v)
-	for _, w := range c.Widgets {
-		// An expander rides its separator, whose rule would run through it.
-		if w.Placement == AfterText {
-			c.Decorations[w.Line].role = roleNone
+	// An expander stands on its separator, whose rule would run through it,
+	// and the other side of a split is the same row.
+	for row, g := range d.gapsOf(s, v) {
+		if _, ok := d.expander(*g); ok {
+			c.Decorations[row].role = roleNone
 		}
 	}
 	return c

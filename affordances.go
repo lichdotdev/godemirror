@@ -94,22 +94,13 @@ func (a *affordances) runQueued() {
 }
 
 // widgets are the affordances of one side: an expander on each separator
-// that can be expanded, and, when the caller reverts, a revert on each
-// chunk's first row while the chunk is under the pointer.
+// that can be expanded, on a split's left side alone, and, when the caller
+// reverts, a revert on each chunk's first row while the chunk is under the
+// pointer.
 func (d *DiffView) widgets(s side, v *View) []LineWidget {
 	var out []LineWidget
-	for row, g := range s.gaps {
-		expand, ok := d.expander(*g)
-		if !ok {
-			continue
-		}
-		w := d.opts.ExpandWidget
-		if w == nil {
-			w = func(g Gap, expand func()) layout.Widget {
-				return d.defaultAffordance(v, clickable(d.affordances.expand, g.key), d.expandLabel(g), false, expand)
-			}
-		}
-		out = append(out, LineWidget{Line: row, Placement: AfterText, Widget: w(*g, expand)})
+	if v != d.split.Right {
+		out = d.expanders(d.gapsOf(s, v), v)
 	}
 	if d.opts.Revert == nil {
 		return out
@@ -130,6 +121,46 @@ func (d *DiffView) widgets(s side, v *View) []LineWidget {
 		out = append(out, LineWidget{Line: row, Placement: placement, WhileHovered: true, Widget: w(c, revert)})
 	}
 	return out
+}
+
+// gapsOf are the gaps of v's separators by row. A split's left side has the
+// right's: their rows are the same.
+func (d *DiffView) gapsOf(s side, v *View) map[int]*Gap {
+	if v == d.split.Left {
+		return d.rightSide.gaps
+	}
+	return s.gaps
+}
+
+func (d *DiffView) expanders(gaps map[int]*Gap, v *View) []LineWidget {
+	var out []LineWidget
+	for row, g := range gaps {
+		expand, ok := d.expander(*g)
+		if !ok {
+			continue
+		}
+		w := d.opts.ExpandWidget
+		if w == nil {
+			w = func(g Gap, expand func()) layout.Widget {
+				return d.defaultExpander(v, g, expand)
+			}
+		}
+		out = append(out, LineWidget{Line: row, Placement: TextStart, Widget: w(*g, expand)})
+		if d.opts.ExpandIcon != nil {
+			out = append(out, LineWidget{Line: row, Placement: GutterCell, Widget: d.opts.ExpandIcon(*g, expand)})
+		}
+	}
+	return out
+}
+
+// defaultExpander is the default affordance moved left by its own padding, so
+// its text and not its hover color starts on the code's column.
+func (d *DiffView) defaultExpander(v *View, g Gap, expand func()) layout.Widget {
+	w := d.defaultAffordance(v, clickable(d.affordances.expand, g.key), d.expandLabel(g), false, expand)
+	return func(gtx layout.Context) layout.Dimensions {
+		defer op.Offset(image.Pt(-gtx.Dp(affordancePadding), 0)).Push(gtx.Ops).Pop()
+		return w(gtx)
+	}
 }
 
 // expander is what expanding g does: fill it from the modified document when

@@ -212,6 +212,7 @@ func (v *View) renumberRows(from, to, delta int) {
 func (v *View) showContent(c Content, doc *document) {
 	v.content = c
 	v.sel = selection{}
+	v.picking = 0
 	v.wrapCols = -1
 	v.setDocument(doc)
 	v.findMatches()

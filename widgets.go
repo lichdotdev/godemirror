@@ -24,6 +24,10 @@ const (
 	// widget is. It is laid out with at most the gutter's width and one
 	// row's height, and centered in the cell.
 	GutterCell
+	// TextStart puts the widget's left edge on the code's first column, on
+	// the line's first row, whatever the line holds and however far it is
+	// scrolled sideways. It may reach left over the gutter.
+	TextStart
 )
 
 // rightEdgeInset is a RightEdge widget's distance from the edge, 0.375rem
@@ -50,7 +54,7 @@ func (v *View) paintWidgets(gtx layout.Context, f frame, rows []visibleRow, code
 	v.widgetAreas = v.widgetAreas[:0]
 	defer clip.Rect(code).Push(gtx.Ops).Pop()
 	for _, w := range v.content.Widgets {
-		if w.Placement == GutterCell {
+		if w.Placement == GutterCell || w.Placement == TextStart {
 			continue
 		}
 		r, ok := v.shownWidgetRow(w, rows)
@@ -73,9 +77,10 @@ func (v *View) paintWidgets(gtx layout.Context, f frame, rows []visibleRow, code
 }
 
 // paintGutterWidgets draws the GutterCell widgets over the gutter, which is
-// already painted, centered in their cells.
+// already painted, centered in the cells of its labels, and then the TextStart
+// ones, which may reach over it.
 func (v *View) paintGutterWidgets(gtx layout.Context, f frame, rows []visibleRow) {
-	defer clip.Rect(image.Rect(0, 0, f.g.gutterW, f.size.Y)).Push(gtx.Ops).Pop()
+	gutter := clip.Rect(image.Rect(0, 0, f.g.gutterW, f.size.Y)).Push(gtx.Ops)
 	for _, w := range v.content.Widgets {
 		if w.Placement != GutterCell {
 			continue
@@ -85,8 +90,19 @@ func (v *View) paintGutterWidgets(gtx layout.Context, f frame, rows []visibleRow
 			continue
 		}
 		call, dims := v.layoutWidget(gtx, w, image.Pt(f.g.gutterW, f.ch))
-		at := image.Pt(max((f.g.gutterW-dims.Size.X)/2, 0), r.y+(f.ch-dims.Size.Y)/2)
+		cell := f.g.gutterW - v.signWidth()*f.cw
+		at := image.Pt(max((cell-dims.Size.X)/2, 0), r.y+(f.ch-dims.Size.Y)/2)
 		v.placeWidget(gtx, call, at, dims)
+	}
+	gutter.Pop()
+	for _, w := range v.content.Widgets {
+		if w.Placement != TextStart {
+			continue
+		}
+		if r, ok := v.shownWidgetRow(w, rows); ok {
+			call, dims := v.layoutWidget(gtx, w, image.Pt(f.size.X-f.g.textX, f.ch))
+			v.placeWidget(gtx, call, image.Pt(f.g.textX, r.y+(f.ch-dims.Size.Y)/2), dims)
+		}
 	}
 }
 

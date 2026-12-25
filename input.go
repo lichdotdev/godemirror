@@ -138,6 +138,10 @@ func (v *View) pointerEvent(gtx layout.Context, f frame, e pointer.Event) (press
 			v.scroll, v.glide, v.userScrolled = v.scroll.Add(delta), glide{}, true
 		}
 	case pointer.Press:
+		if e.Buttons.Contain(pointer.ButtonPrimary) && v.pickPress(f, at) {
+			gtx.Execute(key.FocusCmd{Tag: v})
+			return true
+		}
 		if !e.Buttons.Contain(pointer.ButtonPrimary) || at.X < f.g.gutterW || v.onWidget(at) {
 			return false
 		}
@@ -152,12 +156,18 @@ func (v *View) pointerEvent(gtx layout.Context, f frame, e pointer.Event) (press
 		v.drag.pointer = at
 		return true
 	case pointer.Drag:
+		if v.picking > 0 && v.hover >= 0 {
+			v.SelectLines(v.picking-1, v.hover)
+		}
 		if v.press.dragging {
 			v.selecting.drag(f, at)
 			v.drag.pointer = at
 		}
 	case pointer.Release, pointer.Cancel:
-		v.press.dragging = false
+		if v.picking > 0 && e.Kind == pointer.Release {
+			v.pick()
+		}
+		v.picking, v.press.dragging = 0, false
 	}
 	return false
 }
@@ -191,7 +201,7 @@ func (v *View) handleKeys(gtx layout.Context) {
 			}
 		case keySelectAll:
 			last := len(v.doc.lines) - 1
-			v.sel = selection{pos{}, pos{last, len(v.doc.lines[last])}}
+			v.sel = selection{head: pos{last, len(v.doc.lines[last])}}
 		}
 	}
 }
