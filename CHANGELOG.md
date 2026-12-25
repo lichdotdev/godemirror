@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   side, with no separator rule on either. An `ExpandWidget` is now placed that way too.
 - A `GutterCell` widget is centered on the number's cells when the gutter also has signs.
 
+### Fixed
+
+- `SelectLines` and a triple click take in an empty last line, which `SelectedLines` and `DiffView.SelectedRange` left
+  out or reported as no selection.
+
 ## [0.17.0] - 2026-12-24
 
 ### Added

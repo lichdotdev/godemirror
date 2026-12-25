@@ -149,7 +149,7 @@ func (e *Editor) show() (edited bool) {
 	ranges := e.state.sel.ranges
 	e.mark = make([]selection, len(ranges))
 	for i, r := range ranges {
-		e.mark[i] = selection{e.cellAt(r.Anchor()), e.cellAt(r.Head())}
+		e.mark[i] = selection{anchor: e.cellAt(r.Anchor()), head: e.cellAt(r.Head())}
 	}
 	e.view.sel = e.mark[e.state.sel.main]
 	e.view.others = nil

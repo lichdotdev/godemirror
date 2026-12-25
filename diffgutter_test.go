@@ -2,6 +2,7 @@ package godemirror
 
 import (
 	"image"
+	"slices"
 	"strings"
 	"testing"
 
@@ -114,5 +115,54 @@ func TestTheNumberUnderThePointerReadsPlus(t *testing.T) {
 		if got := h.v.gutterText(2); got != h.v.label(2) {
 			t.Errorf("another row reads %q", got)
 		}
+	}
+}
+
+// An empty last line has no text and no newline for the selection to span.
+func TestAnEmptyLastLineIsPicked(t *testing.T) {
+	for _, split := range []bool{false, true} {
+		var d *DiffView
+		var got []DiffRange
+		h, view := newDiffHarness(t, DiffOptions{UnifiedGutter: OneColumnGutter, PickLines: func() {
+			if r, ok := d.SelectedRange(); ok {
+				got = append(got, r)
+			}
+		}})
+		d = view
+		d.Split = split
+		if split {
+			h.v = d.split.Right
+		}
+		d.SetDocs("a.txt", "a\n", "a\n\n")
+		h.frame()
+		waitForHighlight(h)
+		p := onNumber(h, 1)
+		if split {
+			p.X += float32(h.size.X / 2)
+		}
+		h.click(p, 0)
+		h.pointer(pointer.Press, p.Sub(f32.Pt(0, float32(h.v.r.CellH()))), 0)
+		h.pointer(pointer.Move, p, 0)
+		h.pointer(pointer.Release, p, 0)
+		want := []DiffRange{{NewFrom: 2, NewTo: 2}, {OldFrom: 1, OldTo: 1, NewFrom: 1, NewTo: 2}}
+		if split {
+			want[1].OldFrom, want[1].OldTo = 0, 0
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("split %v: picked %+v, want %+v", split, got, want)
+		}
+	}
+}
+
+func TestADiffThatChangesUnderAPressPicksNothing(t *testing.T) {
+	picked := 0
+	h, d := collapsedDiff(t, DiffOptions{PickLines: func() { picked++ }}, false)
+	h.pointer(pointer.Press, onNumber(h, 1), 0)
+	d.SetDocs("main.go", "x\n", "y\n")
+	h.frame()
+	waitForHighlight(h)
+	h.pointer(pointer.Release, onNumber(h, 1), 0)
+	if picked != 0 {
+		t.Errorf("picked %d times with nothing selected", picked)
 	}
 }

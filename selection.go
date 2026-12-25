@@ -18,9 +18,14 @@ func (p pos) before(o pos) bool {
 
 // selection is a span from where it was started (anchor) to where it is now
 // (head); it is empty when the two meet.
-type selection struct{ anchor, head pos }
+type selection struct {
+	anchor, head pos
+	// emptyLast is set when the span takes in an empty last line: with no text
+	// and no newline after it, the two ends alone cannot say so.
+	emptyLast bool
+}
 
-func (s selection) empty() bool { return s.anchor == s.head }
+func (s selection) empty() bool { return s.anchor == s.head && !s.emptyLast }
 
 func (s selection) ordered() (from, to pos) {
 	if s.head.before(s.anchor) {
@@ -62,7 +67,7 @@ func (v *View) SelectedLines() (from, to int, ok bool) {
 	}
 	start, end := v.sel.ordered()
 	to = end.line
-	if end.col == 0 && end.line > start.line {
+	if end.col == 0 && end.line > start.line && !v.sel.emptyLast {
 		to--
 	}
 	return start.line, to, true
@@ -80,7 +85,7 @@ type Pos struct{ Line, Col int }
 // between them would. A position past the document's start or end, or past
 // its line's end, is clamped to it. The view does not scroll to it.
 func (v *View) Select(from, to Pos) {
-	v.sel = selection{v.cellPos(from), v.cellPos(to)}
+	v.sel = selection{anchor: v.cellPos(from), head: v.cellPos(to)}
 }
 
 // SelectLines selects lines from to to (0-based, inclusive) whole, with the
@@ -91,7 +96,7 @@ func (v *View) SelectLines(from, to int) {
 	from, to = min(max(from, 0), last), min(max(to, 0), last)
 	start := v.lineAt(pos{line: min(from, to)})
 	end := v.lineAt(pos{line: max(from, to)})
-	v.sel = selection{start.anchor, end.head}
+	v.sel = selection{anchor: start.anchor, head: end.head, emptyLast: end.emptyLast}
 }
 
 // Selection is the selection's start and end, from before to, or ok false
@@ -192,7 +197,7 @@ func isWordRune(r rune) bool {
 func (v *View) wordAt(p pos) selection {
 	cells := v.doc.lines[p.line]
 	if len(cells) == 0 {
-		return selection{p, p}
+		return selection{anchor: p, head: p}
 	}
 	word := func(i int) bool { return isWordRune(charAt(cells[i])) }
 	at := min(p.col, len(cells)-1)
@@ -207,7 +212,7 @@ func (v *View) wordAt(p pos) selection {
 		if to < len(cells) && isTail(cells[to]) {
 			to++
 		}
-		return selection{pos{p.line, at}, pos{p.line, to}}
+		return selection{anchor: pos{p.line, at}, head: pos{p.line, to}}
 	}
 	from, to := at, at+1
 	for from > 0 && word(from-1) {
@@ -216,15 +221,16 @@ func (v *View) wordAt(p pos) selection {
 	for to < len(cells) && word(to) {
 		to++
 	}
-	return selection{pos{p.line, from}, pos{p.line, to}}
+	return selection{anchor: pos{p.line, from}, head: pos{p.line, to}}
 }
 
 // lineAt is the span a triple click selects: the whole line and its newline.
 func (v *View) lineAt(p pos) selection {
 	if p.line+1 < len(v.doc.lines) {
-		return selection{pos{p.line, 0}, pos{p.line + 1, 0}}
+		return selection{anchor: pos{p.line, 0}, head: pos{p.line + 1, 0}}
 	}
-	return selection{pos{p.line, 0}, pos{p.line, len(v.doc.lines[p.line])}}
+	cells := len(v.doc.lines[p.line])
+	return selection{anchor: pos{p.line, 0}, head: pos{p.line, cells}, emptyLast: cells == 0}
 }
 
 // paintSelection fills the selected cells of every visible row, for the
@@ -254,7 +260,7 @@ func (v *View) paintRange(gtx layout.Context, f frame, rows []visibleRow, code i
 		if r.line == from.line {
 			start = from.col
 		}
-		if r.line == to.line {
+		if r.line == to.line && !s.emptyLast {
 			end = to.col
 		}
 		segFrom, segTo := v.segmentSpan(r.line, r.segment)
@@ -278,7 +284,7 @@ func (v *View) paintRange(gtx layout.Context, f frame, rows []visibleRow, code i
 // in a row at the same place.
 func (v *View) selectPress(p pos, clicks int, extend bool) {
 	if extend {
-		v.sel.head = p
+		v.sel = selection{anchor: v.sel.anchor, head: p}
 		return
 	}
 	v.others = nil
@@ -288,6 +294,6 @@ func (v *View) selectPress(p pos, clicks int, extend bool) {
 	case clicks >= 3:
 		v.sel = v.lineAt(p)
 	default:
-		v.sel = selection{p, p}
+		v.sel = selection{anchor: p, head: p}
 	}
 }

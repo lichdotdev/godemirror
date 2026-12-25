@@ -201,7 +201,7 @@ func (v *View) handleKeys(gtx layout.Context) {
 			}
 		case keySelectAll:
 			last := len(v.doc.lines) - 1
-			v.sel = selection{pos{}, pos{last, len(v.doc.lines[last])}}
+			v.sel = selection{head: pos{last, len(v.doc.lines[last])}}
 		}
 	}
 }
